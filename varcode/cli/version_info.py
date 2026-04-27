@@ -24,13 +24,8 @@ def collect_version_info():
         add a `dependencies=False` option to also collect this info from
         major Python dependencies such as PyEnsembl
     """
-    d = OrderedDict()
-    d["Varcode"] = (__version__, dirname(package_init_file_path))
-    return d
+    pass
 
 
 def print_version_info(dependencies=False):
-    for (program, (version, path)) in collect_version_info().items():
-        print(program)
-        print("  Version: %s" % version)
-        print("  Path: %s" % path)
+    pass

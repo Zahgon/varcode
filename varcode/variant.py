@@ -224,7 +224,7 @@ class Variant(Serializable):
         -------
         pyensembl.Genome
         """
-        return self.genome
+        pass
 
     def __str__(self):
         return "Variant(contig='%s', start=%d, ref='%s', alt='%s', reference_name='%s')" % (
@@ -265,15 +265,7 @@ class Variant(Serializable):
         We want the original values (un-normalized) field values while
         serializing since normalization will happen in __init__.
         """
-        return dict(
-            contig=self.original_contig,
-            start=self.original_start,
-            ref=self.original_ref,
-            alt=self.original_alt,
-            genome=self.original_genome,
-            allow_extended_nucleotides=self.allow_extended_nucleotides,
-            normalize_contig_names=self.normalize_contig_names,
-            convert_ucsc_contig_names=self.convert_ucsc_contig_names)
+        pass
 
     @property
     def trimmed_ref(self):
@@ -283,7 +275,7 @@ class Variant(Serializable):
         between ref and alt will be done via the properties trimmed_ref
         and trimmed_alt.
         """
-        return self.ref
+        pass
 
     @property
     def trimmed_alt(self):
@@ -293,7 +285,7 @@ class Variant(Serializable):
         between ref and alt will be done via the properties trimmed_ref
         and trimmed_alt.
         """
-        return self.alt
+        pass
 
     @property
     def trimmed_base1_start(self):
@@ -303,7 +295,7 @@ class Variant(Serializable):
         Variant.alt. Eventually this trimming should be done more explicitly
         via trimmed_* properties.
         """
-        return self.start
+        pass
 
     @property
     def trimmed_base1_end(self):
@@ -313,7 +305,7 @@ class Variant(Serializable):
         Variant.ref and Variant.alt. Eventually this trimming should be done
         more explicitly via trimmed_* properties.
         """
-        return self.end
+        pass
 
     @property
     def short_description(self):
@@ -321,27 +313,7 @@ class Variant(Serializable):
         HGVS nomenclature for genomic variants
         More info: http://www.hgvs.org/mutnomen/
         """
-        if self.is_insertion:
-            return "chr%s g.%d_%dins%s" % (
-                self.contig,
-                self.start,
-                self.start + 1,
-                self.alt)
-        elif self.is_deletion:
-            return "chr%s g.%d_%ddel%s" % (
-                self.contig,
-                self.start,
-                self.end,
-                self.ref)
-        elif self.ref == self.alt:
-            return "chr%s g.%d%s" % (self.contig, self.start, self.ref)
-        else:
-            # substitution
-            return "chr%s g.%d%s>%s" % (
-                self.contig,
-                self.start,
-                self.ref,
-                self.alt)
+        pass
 
 
     # dictionary from reference names to sets of valid contigs
@@ -353,59 +325,35 @@ class Variant(Serializable):
         genome should first run this helper to make sure the normalized contig
         name is in the genome.
         """
-        reference_name = self.reference_name
-
-        if reference_name not in self._reference_name_to_valid_contig_names:
-            self._reference_name_to_valid_contig_names[reference_name] = set(
-                self.genome.contigs())
-
-        valid_contigs =  \
-            self._reference_name_to_valid_contig_names[reference_name]
-
-        if self.contig not in valid_contigs:
-            raise ValueError("Invalid contig name '%s' for reference '%s'" % (
-                self.contig,
-                self.reference_name))
+        pass
 
 
 
     @property
     def transcripts(self):
-        if self._transcripts is None:
-            self._check_that_genome_has_contig()
-            self._transcripts = self.genome.transcripts_at_locus(
-                self.contig, self.start, self.end)
-        return self._transcripts
+        pass
 
     @property
     def coding_transcripts(self):
         """
         Protein coding transcripts
         """
-        return [
-            transcript
-            for transcript in self.transcripts
-            if transcript.is_protein_coding
-        ]
+        pass
 
     @property
     def transcript_ids(self):
-        return [transcript.id for transcript in self.transcripts]
+        pass
 
     @property
     def transcript_names(self):
-        return [transcript.name for transcript in self.transcripts]
+        pass
 
     @property
     def genes(self):
         """
         Return Gene object for all genes which overlap this variant.
         """
-        if self._genes is None:
-            self._check_that_genome_has_contig()
-            self._genes = self.genome.genes_at_locus(
-                self.contig, self.start, self.end)
-        return self._genes
+        pass
 
     @property
     def gene_ids(self):
@@ -414,11 +362,7 @@ class Variant(Serializable):
         this method is significantly cheaper than calling `Variant.genes()`,
         which has to issue many more queries to construct each Gene object.
         """
-        if self._gene_ids is None:
-            self._check_that_genome_has_contig()
-            self._gene_ids = self.genome.gene_ids_at_locus(
-                self.contig, self.start, self.end)
-        return self._gene_ids
+        pass
 
     @property
     def gene_names(self):
@@ -427,21 +371,14 @@ class Variant(Serializable):
         this method is significantly cheaper than calling `Variant.genes()`,
         which has to issue many more queries to construct each Gene object.
         """
-        if self._gene_names is None:
-            self._check_that_genome_has_contig()
-            self._gene_names = self.genome.gene_names_at_locus(
-                self.contig, self.start, self.end)
-        return self._gene_names
+        pass
 
     @property
     def coding_genes(self):
         """
         Protein coding transcripts
         """
-        return [
-            gene for gene in self.genes
-            if gene.is_protein_coding
-        ]
+        pass
 
     def effects(
             self, raise_on_error=True, splice_outcomes=False,
@@ -475,24 +412,15 @@ class Variant(Serializable):
             provided and the resolver has an assembled contig for
             ``(self, transcript)``, the returned effect's
             ``mutant_transcript`` is populated with the
-            contig-derived :class:`~varcode.MutantTranscript` — the
+            contig-derived :class:`~varcode.MutantTranscript` â€” the
             protein is the protein actually observed in RNA rather
             than one inferred from the reference. See
             openvax/varcode#269.
         """
-        effects = predict_variant_effects(
-            variant=self,
-            raise_on_error=raise_on_error,
-            splice_outcomes=splice_outcomes,
-            annotator=annotator,
-        )
-        if phase_resolver is not None:
-            from .phasing import apply_phase_resolver_to_effects
-            apply_phase_resolver_to_effects(effects, phase_resolver)
-        return effects
+        pass
 
     def effect_on_transcript(self, transcript):
-        return predict_variant_effect_on_transcript(self, transcript)
+        pass
 
     @property
     def is_insertion(self):
@@ -500,12 +428,7 @@ class Variant(Serializable):
         Does this variant represent the insertion of nucleotides into the
         reference genome?
         """
-        # An insertion would appear in a VCF like C>CT, so that the
-        # alternate allele starts with the reference nucleotides.
-        # Since the nucleotide strings may be normalized in the constructor,
-        # it's worth noting that the normalized form of this variant would be
-        # ''>'T', so that 'T'.startswith('') still holds.
-        return (len(self.ref) < len(self.alt)) and self.alt.startswith(self.ref)
+        pass
 
     @property
     def is_deletion(self):
@@ -513,31 +436,27 @@ class Variant(Serializable):
         Does this variant represent the deletion of nucleotides from the
         reference genome?
         """
-        # A deletion would appear in a VCF like CT>C, so that the
-        # reference allele starts with the alternate nucleotides.
-        # This is true even in the normalized case, where the alternate
-        # nucleotides are an empty string.
-        return (len(self.ref) > len(self.alt)) and self.ref.startswith(self.alt)
+        pass
 
     @property
     def is_indel(self):
         """Is this variant either an insertion or deletion?"""
-        return self.is_insertion or self.is_deletion
+        pass
 
     @property
     def is_snv(self):
         """Is the variant a single nucleotide variant"""
-        return (len(self.ref) == len(self.alt) == 1) and (self.ref != self.alt)
+        pass
 
     @property
     def is_transition(self):
         """Is this variant and pyrimidine to pyrimidine change or purine to purine change"""
-        return self.is_snv and is_purine(self.ref) == is_purine(self.alt)
+        pass
 
     @property
     def is_transversion(self):
         """Is this variant a pyrimidine to purine change or vice versa"""
-        return self.is_snv and is_purine(self.ref) != is_purine(self.alt)
+        pass
 
     def _convert_ucsc_contig_name_to_ensembl(self, contig):
         """
@@ -553,11 +472,7 @@ class Variant(Serializable):
         -------
         str
         """
-        if contig.startswith("chr") and "_" not in contig:
-            contig = self.contig[3:]
-        if contig == "M":
-            contig = "MT"
-        return contig
+        pass
 
     def clone_without_ucsc_data(self):
         """
@@ -568,15 +483,7 @@ class Variant(Serializable):
         -------
         Variant
         """
-        return Variant(
-            contig=self.contig,
-            start=self.original_start,
-            ref=self.original_ref,
-            alt=self.original_alt,
-            genome=self.genome,
-            allow_extended_nucleotides=self.allow_extended_nucleotides,
-            normalize_contig_names=self.normalize_contig_names,
-            convert_ucsc_contig_names=False)
+        pass
 
 def variant_ascending_position_sort_key(variant):
     """
@@ -589,4 +496,4 @@ def variant_ascending_position_sort_key(variant):
     -------
     tuple of (str, int)
     """
-    return (variant.contig, variant.start)
+    pass

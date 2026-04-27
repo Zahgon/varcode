@@ -14,8 +14,5 @@
 
 
 def bio_seq_to_str(seq):
-    if type(seq) is str:
-        return seq
-    else:
-        return str(seq) 
+    pass
     

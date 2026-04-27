@@ -26,12 +26,7 @@ def insert_before(sequence, offset, new_residues):
 
     new_residues : sequence
     """
-    assert 0 < offset <= len(sequence), \
-        "Invalid position %d for sequence of length %d" % (
-            offset, len(sequence))
-    prefix = sequence[:offset]
-    suffix = sequence[offset:]
-    return prefix + new_residues + suffix
+    pass
 
 def insert_after(sequence, offset, new_residues):
     """Mutate the given sequence by inserting the string `new_residues` after
@@ -48,12 +43,7 @@ def insert_after(sequence, offset, new_residues):
 
     new_residues : sequence
     """
-    assert 0 <= offset < len(sequence), \
-        "Invalid position %d for sequence of length %d" % (
-            offset, len(sequence))
-    prefix = sequence[:offset + 1]
-    suffix = sequence[offset + 1:]
-    return prefix + new_residues + suffix
+    pass
 
 def substitute(sequence, offset, ref, alt):
     """Mutate a sequence by substituting given `alt` at instead of `ref` at the
@@ -73,11 +63,4 @@ def substitute(sequence, offset, ref, alt):
     alt : sequence or str
         Alternate sequence to insert
     """
-    n_ref = len(ref)
-    sequence_ref = sequence[offset:offset + n_ref]
-    assert str(sequence_ref) == str(ref), \
-        "Reference %s at offset %d != expected reference %s" % \
-        (sequence_ref, offset, ref)
-    prefix = sequence[:offset]
-    suffix = sequence[offset + n_ref:]
-    return prefix + alt + suffix
+    pass

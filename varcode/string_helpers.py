@@ -21,20 +21,7 @@ def trim_shared_prefix(ref, alt):
     This function trims the common prefix and returns the disjoint ref
     and alt strings, along with the shared prefix.
     """
-    n_ref = len(ref)
-    n_alt = len(alt)
-    n_min = min(n_ref, n_alt)
-    i = 0
-    while i < n_min and ref[i] == alt[i]:
-        i += 1
-
-    # guaranteed that ref and alt agree on all the characters
-    # up to i'th position, so it doesn't matter which one we pull
-    # the prefix out of
-    prefix = ref[:i]
-    ref_suffix = ref[i:]
-    alt_suffix = alt[i:]
-    return ref_suffix, alt_suffix, prefix
+    pass
 
 
 def trim_shared_suffix(ref, alt):
@@ -51,17 +38,7 @@ def trim_shared_suffix(ref, alt):
     the shared suffix and both prefixes leading up to it:
         ('A', '', 'BC')
     """
-    n_ref = len(ref)
-    n_alt = len(alt)
-    n_min = min(n_ref, n_alt)
-    i = 0
-    while i < n_min and ref[-i - 1] == alt[-i - 1]:
-        i += 1
-
-    # i is length of shared suffix.
-    if i == 0:
-        return (ref, alt, '')
-    return (ref[:-i], alt[:-i], ref[-i:])
+    pass
 
 
 def trim_shared_flanking_strings(ref, alt):
@@ -74,6 +51,4 @@ def trim_shared_flanking_strings(ref, alt):
     then the result will be:
         ("F", "MLLFI", "SY", "FQGR")
     """
-    ref, alt, prefix = trim_shared_prefix(ref, alt)
-    ref, alt, suffix = trim_shared_suffix(ref, alt)
-    return ref, alt, prefix, suffix
+    pass

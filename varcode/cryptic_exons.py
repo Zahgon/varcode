@@ -15,7 +15,7 @@
 When a structural variant rearranges genomic sequence (translocation,
 large inversion, deletion that brings intronic sequence into range
 of a neighboring exon), the rearranged allele can contain novel
-splice-site motifs that create *cryptic exons* — exons that the
+splice-site motifs that create *cryptic exons* â€” exons that the
 reference transcript never had. varcode's job is to enumerate the
 plausible candidates so downstream tools can rank them.
 
@@ -26,22 +26,22 @@ Approach
 models, no external dependencies. The splice-site consensus motifs
 are well characterized (Mount 1982, Shapiro & Senapathy 1987):
 
-* 5' splice site (donor): exonic ``MAG`` + intronic ``GTRAGT`` —
+* 5' splice site (donor): exonic ``MAG`` + intronic ``GTRAGT`` â€”
   9 bp window, strict anchor on intronic ``GT``.
-* 3' splice site (acceptor): intronic ``YAG`` + exonic ``G/A`` —
+* 3' splice site (acceptor): intronic ``YAG`` + exonic ``G/A`` â€”
   4 bp core window (polypyrimidine tract scored separately in
   future refinements).
 
 Scoring is a simple position-match ratio against the consensus
-residues. This is crude — it will nominate many false-positive
-candidates — but it's the right *candidate enumerator* for downstream
+residues. This is crude â€” it will nominate many false-positive
+candidates â€” but it's the right *candidate enumerator* for downstream
 tools to score properly.
 
 **External tools** (optional): callers that have SpliceAI / Pangolin
 / SQUIRLS outputs can bypass the motif scorer entirely. Pass a
 custom ``score_fn`` to :func:`enumerate_candidates`, or take the
 output of :func:`enumerate_candidates` and re-score each
-:class:`CrypticExonCandidate` — the :class:`~varcode.Outcome`
+:class:`CrypticExonCandidate` â€” the :class:`~varcode.Outcome`
 shape from #299 carries both the effect and the external
 ``probability`` / ``evidence`` without needing varcode to understand
 the scorer.
@@ -88,7 +88,7 @@ _DONOR_CONSENSUS: Tuple[frozenset, ...] = (
 _DONOR_ANCHOR_POSITIONS = (3, 4)  # 0-indexed into the 9-bp window
 
 # 3' splice site (acceptor): 4-bp core = 3 intronic + 1 exonic.
-# Consensus: ``YAG | G``  — simplified; no polypyrimidine scoring.
+# Consensus: ``YAG | G``  â€” simplified; no polypyrimidine scoring.
 _ACCEPTOR_CONSENSUS: Tuple[frozenset, ...] = (
     frozenset({"C", "T"}),      # pos -3 intron (Y = C/T)
     frozenset({"A"}),           # pos -2 intron
@@ -115,17 +115,7 @@ def score_donor(window: str) -> float:
     force the score to 0, since biologically a donor without GT is
     not a donor under the canonical (U2-type) spliceosome.
     """
-    if len(window) != DONOR_WINDOW:
-        return 0.0
-    w = window.upper()
-    # Anchor check: both GT positions must match.
-    for pos in _DONOR_ANCHOR_POSITIONS:
-        if w[pos] not in _DONOR_CONSENSUS[pos]:
-            return 0.0
-    matches = sum(
-        1 for i, base in enumerate(w)
-        if base in _DONOR_CONSENSUS[i])
-    return matches / DONOR_WINDOW
+    pass
 
 
 def score_acceptor(window: str) -> float:
@@ -133,16 +123,7 @@ def score_acceptor(window: str) -> float:
     Returns a ratio in ``[0, 1]``. Anchor mismatches (AG at -2/-1)
     force the score to 0.
     """
-    if len(window) != ACCEPTOR_WINDOW:
-        return 0.0
-    w = window.upper()
-    for pos in _ACCEPTOR_ANCHOR_POSITIONS:
-        if w[pos] not in _ACCEPTOR_CONSENSUS[pos]:
-            return 0.0
-    matches = sum(
-        1 for i, base in enumerate(w)
-        if base in _ACCEPTOR_CONSENSUS[i])
-    return matches / ACCEPTOR_WINDOW
+    pass
 
 
 # --------------------------------------------------------------------
@@ -158,13 +139,7 @@ ScoreFn = Callable[[str, str], float]
 
 
 def _default_score(window: str, kind: str) -> float:
-    if kind == "donor":
-        return score_donor(window)
-    if kind == "acceptor":
-        return score_acceptor(window)
-    raise ValueError(
-        "Unknown splice site kind %r — expected 'donor' or 'acceptor'"
-        % (kind,))
+    pass
 
 
 def enumerate_candidates(
@@ -178,7 +153,7 @@ def enumerate_candidates(
         max_intron_length: int = 10_000,
         score_fn: Optional[ScoreFn] = None,
 ) -> List[CrypticExonCandidate]:
-    """Scan ``sequence`` for candidate cryptic exons — (acceptor,
+    """Scan ``sequence`` for candidate cryptic exons â€” (acceptor,
     donor) pairs that could form a new internal exon on the
     rearranged allele.
 
@@ -188,7 +163,7 @@ def enumerate_candidates(
         Chromosome / contig the sequence lives on (for reporting;
         not used for scoring).
     sequence : str
-        The genomic sequence to scan — typically the region around
+        The genomic sequence to scan â€” typically the region around
         an SV breakpoint, or a long-read-assembled rearranged
         allele.
     sequence_start : int
@@ -200,7 +175,7 @@ def enumerate_candidates(
         assemblies not tied to a single SV).
     donor_threshold, acceptor_threshold : float
         Minimum score to accept a site. Defaults (0.7) are chosen to
-        be liberal — motif-based scoring has high false-positive
+        be liberal â€” motif-based scoring has high false-positive
         rates, so the point is to enumerate candidates for
         downstream scoring, not to be the final caller.
     min_intron_length, max_intron_length : int
@@ -221,64 +196,7 @@ def enumerate_candidates(
         plausible internal exon. Empty list when nothing scores
         above threshold.
     """
-    scorer = score_fn if score_fn is not None else _default_score
-    seq = sequence.upper()
-
-    # First pass: collect all candidate donor and acceptor positions.
-    donor_positions: List[Tuple[int, float]] = []
-    acceptor_positions: List[Tuple[int, float]] = []
-
-    # Donor: the window is 9 bp centered on the exon/intron boundary.
-    # Position p means the boundary is after exon position p+2
-    # (0-indexed exonic anchor).
-    for i in range(len(seq) - DONOR_WINDOW + 1):
-        window = seq[i:i + DONOR_WINDOW]
-        score = scorer(window, "donor")
-        if score >= donor_threshold:
-            # Report the intron-start position (index of first intron
-            # base within the local sequence) so acceptor / donor
-            # distances are comparable.
-            intron_start = i + 3  # after the 3 exonic bases
-            donor_positions.append((intron_start, score))
-
-    # Acceptor: 4-bp window, intronic AG at positions 1/2, exonic
-    # base at position 3.
-    for i in range(len(seq) - ACCEPTOR_WINDOW + 1):
-        window = seq[i:i + ACCEPTOR_WINDOW]
-        score = scorer(window, "acceptor")
-        if score >= acceptor_threshold:
-            # Report the exon-start position (index of first exonic
-            # base within the local sequence).
-            exon_start = i + 3
-            acceptor_positions.append((exon_start, score))
-
-    # Second pass: pair acceptors with downstream donors to produce
-    # cryptic internal exon candidates.
-    candidates: List[CrypticExonCandidate] = []
-    max_len = max_intron_length if max_intron_length is not None else len(seq)
-    for exon_start_local, acc_score in acceptor_positions:
-        for intron_start_local, don_score in donor_positions:
-            if intron_start_local <= exon_start_local:
-                continue
-            exon_length = intron_start_local - exon_start_local
-            if exon_length < min_intron_length:
-                continue
-            if exon_length > max_len:
-                continue
-            candidates.append(CrypticExonCandidate(
-                variant=variant,
-                contig=contig,
-                interval_start=sequence_start + exon_start_local,
-                interval_end=sequence_start + intron_start_local,
-                donor_score=don_score,
-                acceptor_score=acc_score,
-            ))
-    # Sort by summed motif score, best first — downstream consumers
-    # typically only care about the top N.
-    candidates.sort(
-        key=lambda c: (c.donor_score or 0) + (c.acceptor_score or 0),
-        reverse=True)
-    return candidates
+    pass
 
 
 def enumerate_from_structural_variant(
@@ -296,49 +214,4 @@ def enumerate_from_structural_variant(
 
     Returns the combined, sorted candidate list.
     """
-    candidates: List[CrypticExonCandidate] = []
-    genome = getattr(variant, "genome", None) or getattr(
-        variant, "ensembl", None)
-
-    # If the SV carries a long-read-assembled allele, prefer it.
-    if getattr(variant, "alt_assembly", None):
-        contig = getattr(variant, "contig", "alt_assembly")
-        candidates.extend(enumerate_candidates(
-            contig=contig,
-            sequence=variant.alt_assembly,
-            sequence_start=getattr(variant, "start", 0),
-            variant=variant,
-            score_fn=score_fn,
-            **kwargs))
-        return candidates
-
-    # Otherwise, scan reference flanking regions around breakpoints.
-    breakpoints = [(variant.contig, variant.start)]
-    mate_contig = getattr(variant, "mate_contig", None)
-    mate_start = getattr(variant, "mate_start", None)
-    if mate_contig is not None and mate_start is not None:
-        breakpoints.append((mate_contig, mate_start))
-
-    for contig, pos in breakpoints:
-        if genome is None:
-            continue
-        try:
-            ref_seq = genome.genome.sequence(
-                contig, pos - flank, pos + flank)
-        except Exception:
-            try:
-                ref_seq = genome.genome.contig_sequence(contig)[
-                    max(0, pos - flank):pos + flank]
-            except Exception:
-                continue
-        candidates.extend(enumerate_candidates(
-            contig=contig,
-            sequence=ref_seq,
-            sequence_start=pos - flank,
-            variant=variant,
-            score_fn=score_fn,
-            **kwargs))
-    candidates.sort(
-        key=lambda c: (c.donor_score or 0) + (c.acceptor_score or 0),
-        reverse=True)
-    return candidates
+    pass

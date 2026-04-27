@@ -19,7 +19,7 @@ used by the forthcoming protein-diff :class:`EffectAnnotator`
 "reason about offsets against the reference" to "materialize the
 mutant sequence, translate it, compare to the reference protein."
 
-This module only defines the data shapes — the sequence-construction
+This module only defines the data shapes â€” the sequence-construction
 logic, fast-path dispatch, and annotator wiring are staged across
 later PRs (see the tracking issue). For now, this lets adjacent work
 (splice_outcomes rewrite, RNA-evidence ingestion, germline-aware
@@ -64,17 +64,17 @@ class TranscriptEdit(DataclassSerializable):
 
     @property
     def is_insertion(self) -> bool:
-        return self.cdna_start == self.cdna_end and len(self.alt_bases) > 0
+        pass
 
     @property
     def is_deletion(self) -> bool:
-        return self.cdna_end > self.cdna_start and len(self.alt_bases) == 0
+        pass
 
     @property
     def length_delta(self) -> int:
         """Net change in transcript length after this edit
         (positive for insertion-net, negative for deletion-net)."""
-        return len(self.alt_bases) - (self.cdna_end - self.cdna_start)
+        pass
 
 
 @dataclass(frozen=True)
@@ -82,7 +82,7 @@ class ReferenceSegment(DataclassSerializable):
     """A contiguous run of reference sequence used to assemble a
     :class:`MutantTranscript` for a structural variant (#252).
 
-    A fusion is described by two segments — one from each transcript
+    A fusion is described by two segments â€” one from each transcript
     involved, each spanning the contributing exons. A translocation
     to intergenic space is one transcript segment plus a
     ``GenomicInterval`` segment. A large inversion that inverts a
@@ -94,9 +94,9 @@ class ReferenceSegment(DataclassSerializable):
     that exposes ``sequence`` / ``start`` / ``end`` / ``strand``. This
     keeps the door open for:
 
-    * Personalized / full-genome assemblies — the source can be a
+    * Personalized / full-genome assemblies â€” the source can be a
       patient-specific contig object.
-    * Long-read-derived local assemblies — the source can be an
+    * Long-read-derived local assemblies â€” the source can be an
       opaque wrapper around a FASTA fragment.
     * In-memory ``GenomicInterval`` stand-ins for intergenic space.
 
@@ -143,7 +143,7 @@ class ReferenceSegment(DataclassSerializable):
 
     @property
     def length(self) -> int:
-        return self.end - self.start
+        pass
 
 
 @dataclass(frozen=True)
@@ -157,20 +157,20 @@ class MutantTranscript(DataclassSerializable):
     structural-variant annotators) construct this once per
     (transcript-or-segments, variant-set, context) and hand it to
     downstream consumers. Each consumer reads the fields it cares
-    about — ``edits`` for provenance, ``cdna_sequence`` /
+    about â€” ``edits`` for provenance, ``cdna_sequence`` /
     ``mutant_protein_sequence`` for protein-level analysis.
 
     **Two shapes:**
 
     * **Point-variant shape** (``reference_transcript`` is set,
-      ``reference_segments`` is ``None``) — the mutant is derived
+      ``reference_segments`` is ``None``) â€” the mutant is derived
       from a single reference transcript by applying zero or more
       :class:`TranscriptEdit` objects. This is the shape used by
       the protein-diff annotator for SNVs, MNVs, and simple indels.
 
     * **Structural-variant shape** (``reference_segments`` is set,
       ``reference_transcript`` may be ``None`` or the primary /
-      5'-partner transcript) — the mutant is assembled by
+      5'-partner transcript) â€” the mutant is assembled by
       concatenating :class:`ReferenceSegment` slices in order. A
       gene fusion is two segments from two transcripts; a
       translocation to intergenic is one transcript segment plus a
@@ -187,15 +187,15 @@ class MutantTranscript(DataclassSerializable):
     **Forward-looking hooks** (not implemented here; documented so
     new integrations know where to plug in):
 
-    * Personalized / full-genome reference — pass a
+    * Personalized / full-genome reference â€” pass a
       :class:`ReferenceSegment` whose ``source`` is a patient-specific
       contig object. varcode's translation logic reads
       ``source.sequence``; it doesn't care whether that's GRCh38 or
       a custom assembly.
-    * Long-read resolution — when an SV has an :attr:`alt_assembly`
+    * Long-read resolution â€” when an SV has an :attr:`alt_assembly`
       on the :class:`StructuralVariant`, the SV annotator can wrap
       that sequence as a single synthetic segment.
-    * SV outcomes ambiguity — a translocation producing many candidate
+    * SV outcomes ambiguity â€” a translocation producing many candidate
       ORFs that only RNA can resolve should return
       ``List[MutantTranscript]`` or wrap it in a
       :class:`MultiOutcomeEffect` per #299, each with its own
@@ -264,27 +264,26 @@ class MutantTranscript(DataclassSerializable):
     def is_identical_to_reference(self) -> bool:
         """True if no edits were applied AND there are no
         reference-rearranging segments. Does NOT check
-        ``cdna_sequence`` / ``mutant_protein_sequence`` — a producer
+        ``cdna_sequence`` / ``mutant_protein_sequence`` â€” a producer
         can legitimately carry an identical sequence with zero edits
         and a single identity segment."""
-        return (len(self.edits) == 0
-                and self.reference_segments is None)
+        pass
 
     @property
     def is_structural(self) -> bool:
         """True when this mutant was assembled from
         :attr:`reference_segments` (SV shape) rather than applying
         :attr:`edits` to a single reference transcript."""
-        return self.reference_segments is not None
+        pass
 
     @property
     def total_length_delta(self) -> int:
         """Sum of :attr:`TranscriptEdit.length_delta` across all
-        edits — how much longer or shorter the mutant cDNA is than
+        edits â€” how much longer or shorter the mutant cDNA is than
         the reference (point-variant shape). For SV shape, returns
         0; the length of an assembled cDNA is the sum of segment
         lengths, not a delta against a single reference."""
-        return sum(e.length_delta for e in self.edits)
+        pass
 
 
 # ---------------------------------------------------------------------
@@ -296,7 +295,7 @@ _COMPLEMENT = {"A": "T", "T": "A", "G": "C", "C": "G", "N": "N"}
 
 
 def _reverse_complement(seq: str) -> str:
-    return "".join(_COMPLEMENT.get(b, b) for b in reversed(seq.upper()))
+    pass
 
 
 def _resolve_variant_edit(variant, transcript, full_sequence):
@@ -310,78 +309,14 @@ def _resolve_variant_edit(variant, transcript, full_sequence):
     cleanly resolved (non-coding / incomplete / multi-exon span /
     reference mismatch).
     """
-    from .effects.transcript_helpers import interval_offset_on_transcript
-
-    variant_start = variant.trimmed_base1_start
-    variant_end = variant.trimmed_base1_end
-    # Variant must overlap exactly one exon — we don't handle
-    # splice-junction-spanning edits at this stage.
-    overlapping = [
-        ex for ex in transcript.exons
-        if variant_start >= ex.start and variant_end <= ex.end
-    ]
-    if len(overlapping) != 1:
-        return None
-    try:
-        cdna_offset = interval_offset_on_transcript(
-            variant_start, variant_end, transcript)
-    except (ValueError, KeyError):
-        return None
-    genome_ref = variant.trimmed_ref
-    genome_alt = variant.trimmed_alt
-    if transcript.on_backward_strand:
-        cdna_ref = _reverse_complement(genome_ref)
-        cdna_alt = _reverse_complement(genome_alt)
-    else:
-        cdna_ref = genome_ref
-        cdna_alt = genome_alt
-    n_ref = len(cdna_ref)
-    expected_ref = full_sequence[cdna_offset:cdna_offset + n_ref]
-    if cdna_ref != expected_ref:
-        return None
-    # Pure insertions: VCF convention places the alt AFTER the anchor
-    # base in genomic coordinates. Forward strand → insertion at
-    # cdna_offset + 1. Reverse strand → insertion at cdna_offset (the
-    # cDNA runs 3'→5' in genomic space, so "after" in genomic coords
-    # is "before" in cDNA coords).
-    if n_ref == 0:
-        insert_at = (
-            cdna_offset if transcript.on_backward_strand else cdna_offset + 1)
-        edit = TranscriptEdit(
-            cdna_start=insert_at,
-            cdna_end=insert_at,
-            alt_bases=cdna_alt,
-            source_variant=variant,
-        )
-    else:
-        edit = TranscriptEdit(
-            cdna_start=cdna_offset,
-            cdna_end=cdna_offset + n_ref,
-            alt_bases=cdna_alt,
-            source_variant=variant,
-        )
-    return (edit, cdna_offset)
+    pass
 
 
 def _translate_from_cds(mutant_cdna, transcript):
     """Translate ``mutant_cdna`` from the canonical CDS start to the
     first stop. Returns ``None`` if the CDS start is past the cDNA
     end or translation errors."""
-    from .effects.codon_tables import (
-        codon_table_for_transcript,
-        translate_sequence,
-    )
-    cds_start = min(transcript.start_codon_spliced_offsets)
-    if cds_start >= len(mutant_cdna):
-        return None
-    codon_table = codon_table_for_transcript(transcript)
-    coding = mutant_cdna[cds_start:]
-    truncated = coding[:(len(coding) // 3) * 3]
-    try:
-        return translate_sequence(
-            truncated, codon_table=codon_table, to_stop=True)
-    except ValueError:
-        return None
+    pass
 
 
 def apply_variant_to_transcript(variant, transcript):
@@ -392,7 +327,7 @@ def apply_variant_to_transcript(variant, transcript):
     populated, plus ``mutant_protein_sequence`` when the variant
     lies after the start codon (so translation from the canonical
     start is well-defined). The codon table is selected from the
-    transcript's contig — mitochondrial transcripts use NCBI table
+    transcript's contig â€” mitochondrial transcripts use NCBI table
     2 automatically (see :func:`varcode.effects.codon_tables.codon_table_for_transcript`).
 
     Returns ``None`` when the variant can't be cleanly applied:
@@ -408,40 +343,13 @@ def apply_variant_to_transcript(variant, transcript):
     :class:`EffectAnnotator`. The forthcoming protein-diff annotator
     layers effect classification on top of this builder.
     """
-    from pyensembl import Transcript
-
-    if not isinstance(transcript, Transcript):
-        return None
-    if not transcript.is_protein_coding or not transcript.complete:
-        return None
-
-    full_sequence = str(transcript.sequence)
-    resolved = _resolve_variant_edit(variant, transcript, full_sequence)
-    if resolved is None:
-        return None
-    edit, cdna_offset = resolved
-    mutant_cdna = (
-        full_sequence[:edit.cdna_start]
-        + edit.alt_bases
-        + full_sequence[edit.cdna_end:]
-    )
-    mutant_protein = None
-    cds_start = min(transcript.start_codon_spliced_offsets)
-    if cdna_offset >= cds_start:
-        mutant_protein = _translate_from_cds(mutant_cdna, transcript)
-    return MutantTranscript(
-        reference_transcript=transcript,
-        edits=(edit,),
-        cdna_sequence=mutant_cdna,
-        mutant_protein_sequence=mutant_protein,
-        annotator_name="protein_diff",
-    )
+    pass
 
 
 def apply_variants_to_transcript(variants, transcript):
     """Apply a list of variants to a single transcript, yielding one
     :class:`MutantTranscript` that carries all the resulting edits
-    (#269). Used for haplotype-aware joint effect prediction — cis
+    (#269). Used for haplotype-aware joint effect prediction â€” cis
     variants on the same transcript become one combined mutant
     rather than N independent per-variant mutants.
 
@@ -449,7 +357,7 @@ def apply_variants_to_transcript(variants, transcript):
     first, so earlier offsets aren't shifted) to ``transcript``'s
     spliced cDNA. Returns ``None`` when any of the usual
     single-variant preconditions fail (non-coding, incomplete, etc.),
-    or when the provided variants conflict — i.e. claim to edit
+    or when the provided variants conflict â€” i.e. claim to edit
     overlapping cDNA ranges. The caller is responsible for falling
     back to per-variant effects in that case.
 
@@ -457,52 +365,7 @@ def apply_variants_to_transcript(variants, transcript):
     lands after the canonical CDS start; the joint cDNA is translated
     from there to the first stop.
 
-    Order of ``variants`` doesn't matter — edits are sorted by cDNA
+    Order of ``variants`` doesn't matter â€” edits are sorted by cDNA
     offset internally.
     """
-    from pyensembl import Transcript
-
-    if not isinstance(transcript, Transcript):
-        return None
-    if not transcript.is_protein_coding or not transcript.complete:
-        return None
-
-    full_sequence = str(transcript.sequence)
-    resolved = []
-    for variant in variants:
-        r = _resolve_variant_edit(variant, transcript, full_sequence)
-        if r is None:
-            return None
-        resolved.append(r)
-    # Sort by cDNA start so overlap detection is a simple linear scan
-    # and we can apply high-to-low without shifting earlier edits.
-    resolved.sort(key=lambda pair: pair[0].cdna_start)
-    for i in range(len(resolved) - 1):
-        e1 = resolved[i][0]
-        e2 = resolved[i + 1][0]
-        # Insertions at the same offset don't "overlap" per se, but
-        # their order is ambiguous — treat as a conflict.
-        if e1.cdna_end > e2.cdna_start or (
-                e1.cdna_start == e2.cdna_start == e1.cdna_end == e2.cdna_end):
-            return None
-    # Apply edits from the highest cDNA offset down so earlier offsets
-    # aren't affected by upstream edits' length changes.
-    mutant_cdna = full_sequence
-    for edit, _ in sorted(
-            resolved, key=lambda pair: pair[0].cdna_start, reverse=True):
-        mutant_cdna = (
-            mutant_cdna[:edit.cdna_start]
-            + edit.alt_bases
-            + mutant_cdna[edit.cdna_end:]
-        )
-    mutant_protein = None
-    cds_start = min(transcript.start_codon_spliced_offsets)
-    if any(anchor >= cds_start for _, anchor in resolved):
-        mutant_protein = _translate_from_cds(mutant_cdna, transcript)
-    return MutantTranscript(
-        reference_transcript=transcript,
-        edits=tuple(edit for edit, _ in resolved),
-        cdna_sequence=mutant_cdna,
-        mutant_protein_sequence=mutant_protein,
-        annotator_name="protein_diff",
-    )
+    pass

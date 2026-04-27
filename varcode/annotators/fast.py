@@ -10,7 +10,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""The fast :class:`EffectAnnotator` — a thin wrapper around the
+"""The fast :class:`EffectAnnotator` â€” a thin wrapper around the
 offset-based effect prediction that varcode has shipped since 2.0.0.
 
 Exists as an :class:`EffectAnnotator` Protocol implementation so
@@ -46,6 +46,4 @@ class FastEffectAnnotator:
         No fast-path / slow-path dispatch at this stage; that lives
         on the protein-diff annotator once it exists.
         """
-        # Lazy import avoids a circular dep at package import time.
-        from ..effects import predict_variant_effect_on_transcript
-        return predict_variant_effect_on_transcript(variant, transcript)
+        pass

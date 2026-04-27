@@ -33,14 +33,7 @@ def apply_groupby(records, fn, skip_none=False):
 
     Returns dict.
     """
-
-    # create an empty list for every new key
-    groups = defaultdict(list)
-    for record in records:
-        value = fn(record)
-        if value is not None or not skip_none:
-            groups[value].append(record)
-    return dict(groups)
+    pass
 
 
 def groupby_field(records, field_name, skip_none=True):
@@ -48,10 +41,7 @@ def groupby_field(records, field_name, skip_none=True):
     Given a list of objects, group them into a dictionary by
     the unique values of a given field name.
     """
-    return apply_groupby(
-        records,
-        lambda obj: getattr(obj, field_name),
-        skip_none=skip_none)
+    pass
 
 
 def memoize(fn):
@@ -60,18 +50,4 @@ def memoize(fn):
     assumes that all arguments to the function can be hashed and
     compared.
     """
-    memoized_values = {}
-
-    @wraps(fn)
-    def wrapped_fn(*args, **kwargs):
-        if kwargs:
-            cache_key = (args, tuple(sorted(kwargs.items())))
-        else:
-            cache_key = (args, ())
-        try:
-            return memoized_values[cache_key]
-        except KeyError:
-            memoized_values[cache_key] = fn(*args, **kwargs)
-            return memoized_values[cache_key]
-
-    return wrapped_fn
+    pass

@@ -24,9 +24,7 @@ def _cryptic_probability(candidate):
     attached (#337). Both scores are match-ratios in ``[0, 1]`` so
     their mean is already in range.
     """
-    donor = candidate.donor_score or 0.0
-    acceptor = candidate.acceptor_score or 0.0
-    return (donor + acceptor) / 2.0
+    pass
 
 
 class MutationEffect(Serializable):
@@ -57,7 +55,7 @@ class MutationEffect(Serializable):
         Defaults to class name for most of the non-coding effects,
         but is more informative for coding ones.
         """
-        return self.__class__.__name__.lower()
+        pass
 
     transcript = None
     gene = None
@@ -67,38 +65,23 @@ class MutationEffect(Serializable):
         """Amino acid sequence of a coding transcript (without the nucleotide
         variant/mutation)
         """
-        if self.transcript:
-            return self.transcript.protein_sequence
-        else:
-            return None
+        pass
 
     @property
     def gene_name(self):
-        if self.gene:
-            return self.gene.name
-        else:
-            return None
+        pass
 
     @property
     def gene_id(self):
-        if self.gene:
-            return self.gene.id
-        else:
-            return None
+        pass
 
     @property
     def transcript_name(self):
-        if self.transcript:
-            return self.transcript.name
-        else:
-            return None
+        pass
 
     @property
     def transcript_id(self):
-        if self.transcript:
-            return self.transcript.id
-        else:
-            return None
+        pass
 
     # It's convenient to have a property which tells us:
     # 1) is this a variant effect overlapping a transcript?
@@ -134,11 +117,11 @@ class MultiOutcomeEffect(MutationEffect):
 
     Subclasses must expose:
 
-    * ``candidates`` — sequence of :class:`MutationEffect` instances,
+    * ``candidates`` â€” sequence of :class:`MutationEffect` instances,
       sorted most-plausible-first. (Kept for back-compat with 2.x
       callers.)
-    * ``most_likely`` — the top candidate (i.e. ``candidates[0]``).
-    * ``priority_class`` — effect class whose priority this set adopts
+    * ``most_likely`` â€” the top candidate (i.e. ``candidates[0]``).
+    * ``priority_class`` â€” effect class whose priority this set adopts
       (read by :func:`varcode.effects.effect_priority`).
 
     **Harmonized interface (#299):** new code should read
@@ -146,7 +129,7 @@ class MultiOutcomeEffect(MutationEffect):
     :class:`~varcode.outcomes.Outcome` carrying the effect plus
     provenance (probability, source, evidence dict). The default
     implementation wraps ``candidates`` with ``source="varcode"``
-    and no probability — external scorers (SpliceAI, Pangolin),
+    and no probability â€” external scorers (SpliceAI, Pangolin),
     RNA-evidence callers (Isovar), and long-read assembly tools
     override to attach their own scores without subclassing.
 
@@ -164,8 +147,7 @@ class MultiOutcomeEffect(MutationEffect):
         (or external integrations) override to attach probabilities
         and evidence.
         """
-        from ..outcomes import outcomes_from_candidates
-        return outcomes_from_candidates(self.candidates)
+        pass
 
 
 class Intergenic(MutationEffect):
@@ -296,7 +278,7 @@ class SpliceAcceptor(IntronicSpliceSite):
 # real :class:`MutationEffect` when the protein-level outcome cannot be
 # computed from cached transcript cDNA alone (intron retention requires
 # intron sequence; cryptic splice requires flanking genomic sequence).
-# These types carry no aa_ref / aa_alt / mutant_protein_sequence — they
+# These types carry no aa_ref / aa_alt / mutant_protein_sequence â€” they
 # are markers so that ``outcome.effect`` still satisfies the
 # MutationEffect interface and downstream iteration doesn't have to
 # branch on None.
@@ -337,7 +319,7 @@ class PredictedCrypticSpliceSite(TranscriptMutationEffect):
 
     @property
     def short_description(self):
-        return "predicted-cryptic-%s" % self.direction
+        pass
 
 
 class Exonic(TranscriptMutationEffect):
@@ -366,12 +348,12 @@ class ExonLoss(Exonic):
     @property
     def modifies_protein_sequence(self):
         # TODO: distinguish between exon loss in the CDS and UTRs
-        return True
+        pass
 
     @property
     def modifies_coding_sequence(self):
         # TODO: distinguish between exon loss in the CDS and UTRs
-        return True
+        pass
 
 
 class ExonicSpliceSite(Exonic, SpliceSite, MultiOutcomeEffect):
@@ -380,8 +362,8 @@ class ExonicSpliceSite(Exonic, SpliceSite, MultiOutcomeEffect):
     or in the first nucleotide after an intron.
 
     Expresses the two plausible outcomes of a splice-adjacent exonic
-    variant — splice-signal disruption vs. the underlying coding
-    change if splicing proceeds normally — via the
+    variant â€” splice-signal disruption vs. the underlying coding
+    change if splicing proceeds normally â€” via the
     :class:`MultiOutcomeEffect` protocol (see #299). ``candidates``
     yields ``(self, alternate_effect)`` (both :class:`MutationEffect`
     instances), and ``alternate_effect`` stays on the instance as a
@@ -413,35 +395,33 @@ class ExonicSpliceSite(Exonic, SpliceSite, MultiOutcomeEffect):
 
         For now just pretending like there is no effect on splicing.
         """
-        return self.alternate_effect.mutant_protein_sequence
+        pass
 
     @property
     def modifies_protein_sequence(self):
-        return self.alternate_effect.modifies_protein_sequence
+        pass
 
     @property
     def modifies_coding_sequence(self):
-        return self.alternate_effect.modifies_coding_sequence
+        pass
 
     @property
     def candidates(self):
         """The two plausible outcomes, most-likely-first:
 
-        ``(self, alternate_effect)`` — position [0] is the
+        ``(self, alternate_effect)`` â€” position [0] is the
         splice-disruption outcome (this effect itself), position [1]
         is the coding change if splicing proceeds. Returns a
         1-tuple ``(self,)`` when ``alternate_effect`` is None.
 
         Elements are :class:`MutationEffect` instances directly,
-        not :class:`SpliceCandidate` objects — that's a different
+        not :class:`SpliceCandidate` objects â€” that's a different
         (richer) shape used by :class:`SpliceOutcomeSet`. Downstream
         code that iterates ``candidates`` here reads the effect
         class / ``short_description`` / ``aa_ref`` etc. on each
         element, same as on any ``MutationEffect``.
         """
-        if self.alternate_effect is None:
-            return (self,)
-        return (self, self.alternate_effect)
+        pass
 
     @property
     def most_likely(self):
@@ -449,15 +429,15 @@ class ExonicSpliceSite(Exonic, SpliceSite, MultiOutcomeEffect):
         (this effect itself). Follows the ``MultiOutcomeEffect``
         contract of ``most_likely == candidates[0]``.
         """
-        return self
+        pass
 
     @property
     def priority_class(self):
-        """ExonicSpliceSite priority is used directly — no
+        """ExonicSpliceSite priority is used directly â€” no
         delegation, since this class IS the splice-adjacent effect
         rather than a wrapper around one.
         """
-        return ExonicSpliceSite
+        pass
 
 
 class CodingMutation(Exonic):
@@ -480,7 +460,7 @@ class CodingMutation(Exonic):
 
     @property
     def modifies_coding_sequence(self):
-        return True
+        pass
 
 
 class Silent(CodingMutation):
@@ -519,9 +499,7 @@ class Silent(CodingMutation):
         # (http://varnomen.hgvs.org/). If aa_ref is empty (the silent
         # change was fully captured by the shared prefix/suffix and we
         # have nothing to name), fall back to a positional-only form.
-        if self.aa_ref:
-            return "p.%s%d=" % (self.aa_ref, self.aa_pos + 1)
-        return "p.%d=" % (self.aa_pos + 1)
+        pass
 
 
 class AlternateStartCodon(Silent):
@@ -545,8 +523,7 @@ class AlternateStartCodon(Silent):
 
     @property
     def short_description(self):
-        return "alternate-start-codon (%s>%s)" % (
-            self.ref_codon, self.alt_codon)
+        pass
 
 
 class NonsilentCodingMutation(CodingMutation):
@@ -586,7 +563,7 @@ class NonsilentCodingMutation(CodingMutation):
 
     @property
     def modifies_protein_sequence(self):
-        return True
+        pass
 
 
 class StartLoss(NonsilentCodingMutation):
@@ -622,11 +599,11 @@ class StartLoss(NonsilentCodingMutation):
     def mutant_protein_sequence(self):
         # TODO: scan downstream in the cDNA sequence to predict an alternate
         # start codon using a Kozak sequence template
-        return None
+        pass
 
     @property
     def short_description(self):
-        return "p.%s1? (start-loss)" % (self.transcript.protein_sequence[0],)
+        pass
 
 
 class KnownAminoAcidChange(NonsilentCodingMutation):
@@ -652,26 +629,11 @@ class KnownAminoAcidChange(NonsilentCodingMutation):
 
     @property
     def short_description(self):
-        if len(self.aa_ref) == 0:
-            return "p.%dins%s" % (
-                self.aa_mutation_start_offset,
-                self.aa_alt)
-        elif len(self.aa_alt) == 0:
-            return "p.%s%ddel" % (
-                self.aa_ref,
-                self.aa_mutation_start_offset)
-        else:
-            return "p.%s%d%s" % (
-                self.aa_ref,
-                self.aa_mutation_start_offset + 1,
-                self.aa_alt)
+        pass
 
     @memoized_property
     def mutant_protein_sequence(self):
-        original = self.original_protein_sequence
-        prefix = original[:self.aa_mutation_start_offset]
-        suffix = original[self.aa_mutation_start_offset + len(self.aa_ref):]
-        return prefix + self.aa_alt + suffix
+        pass
 
 
 class Substitution(KnownAminoAcidChange):
@@ -808,21 +770,13 @@ class PrematureStop(KnownAminoAcidChange):
     @property
     def short_description(self):
         # When aa_ref is empty, the mutation is an insertion (no residues
-        # were replaced) — use HGVS "ins" notation so the description is
+        # were replaced) â€” use HGVS "ins" notation so the description is
         # unambiguous. Otherwise fall through to "{ref}{pos}{alt}*".
-        if len(self.aa_ref) == 0:
-            return "p.%dins%s*" % (
-                self.aa_mutation_start_offset + 1,
-                self.aa_alt)
-        return "p.%s%d%s*" % (
-            self.aa_ref,
-            self.aa_mutation_start_offset + 1,
-            self.aa_alt)
+        pass
 
     @memoized_property
     def mutant_protein_sequence(self):
-        prefix = self.original_protein_sequence[:self.aa_mutation_start_offset]
-        return prefix + self.aa_alt
+        pass
 
 
 class StopLoss(KnownAminoAcidChange):
@@ -856,14 +810,11 @@ class StopLoss(KnownAminoAcidChange):
     @property
     def extended_protein_sequence(self):
         """Deprecated name for aa_alt"""
-        return self.aa_alt
+        pass
 
     @property
     def short_description(self):
-        return "p.%s*%d%s (stop-loss)" % (
-            self.aa_ref,
-            self.aa_mutation_start_offset + 1,
-            self.extended_protein_sequence)
+        pass
 
 
 class FrameShift(KnownAminoAcidChange):
@@ -890,19 +841,15 @@ class FrameShift(KnownAminoAcidChange):
 
     @property
     def shifted_sequence(self):
-        return self.aa_alt
+        pass
 
     @memoized_property
     def mutant_protein_sequence(self):
-        original_aa_sequence = self.original_protein_sequence
-        prefix = original_aa_sequence[:self.aa_mutation_start_offset]
-        return prefix + self.shifted_sequence
+        pass
 
     @property
     def short_description(self):
-        return "p.%s%dfs" % (
-            self.aa_ref[0],
-            self.aa_mutation_start_offset + 1)
+        pass
 
 
 class FrameShiftTruncation(PrematureStop, FrameShift):
@@ -925,13 +872,11 @@ class FrameShiftTruncation(PrematureStop, FrameShift):
 
     @property
     def shifted_sequence(self):
-        return self.aa_alt
+        pass
 
     @property
     def short_description(self):
-        return "p.%s%dfs*" % (
-            self.aa_ref,
-            self.aa_mutation_start_offset + 1)
+        pass
 
 
 # =====================================================================
@@ -942,7 +887,7 @@ class FrameShiftTruncation(PrematureStop, FrameShift):
 # loss vs readthrough), so each of these is a ``MultiOutcomeEffect``
 # subclass exposing an ``outcomes`` tuple per #299.
 #
-# The classes are deliberately thin wrappers — the important interface
+# The classes are deliberately thin wrappers â€” the important interface
 # is ``outcomes``, which carries the ``Outcome`` objects with
 # probability / source / evidence so external tools (RNA evidence,
 # SpliceAI, long-read assembly) can score them without subclassing.
@@ -982,11 +927,11 @@ class StructuralVariantEffect(TranscriptMutationEffect, MultiOutcomeEffect):
 
     @property
     def candidates(self):
-        return self._candidates
+        pass
 
     @property
     def most_likely(self):
-        return self._candidates[0]
+        pass
 
     def _attach_cryptic_candidates(self, cryptic_candidates):
         """Attach cryptic-exon candidates (#337). Called by the SV
@@ -995,7 +940,7 @@ class StructuralVariantEffect(TranscriptMutationEffect, MultiOutcomeEffect):
         without polluting :attr:`candidates` (which stays the primary
         classification tuple for back-compat).
         """
-        self._cryptic_candidates = tuple(cryptic_candidates)
+        pass
 
     def _attach_splice_outcomes(self, splice_outcomes):
         """Attach splice-outcome candidates that the SV annotator
@@ -1005,7 +950,7 @@ class StructuralVariantEffect(TranscriptMutationEffect, MultiOutcomeEffect):
         has already re-sourced them as ``"varcode_splice"`` and
         enriched evidence with the SV type.
         """
-        self._splice_candidates = tuple(splice_outcomes)
+        pass
 
     @property
     def outcomes(self):
@@ -1019,36 +964,12 @@ class StructuralVariantEffect(TranscriptMutationEffect, MultiOutcomeEffect):
         marks provenance so external scorers (SpliceAI, Pangolin,
         RNA evidence) can filter before rescoring.
         """
-        from ..outcomes import Outcome
-        sv_type = getattr(self.variant, "sv_type", None)
-        base_evidence = {"sv_type": sv_type} if sv_type is not None else {}
-        primary = tuple(
-            Outcome(
-                effect=candidate,
-                source="varcode",
-                description=getattr(candidate, "short_description", None),
-                evidence=base_evidence)
-            for candidate in self._candidates)
-        cryptic = tuple(
-            Outcome(
-                effect=c,
-                source="varcode_motif",
-                probability=_cryptic_probability(c),
-                description=c.short_description,
-                evidence={
-                    **base_evidence,
-                    "donor_score": c.donor_score,
-                    "acceptor_score": c.acceptor_score,
-                    "interval_start": c.interval_start,
-                    "interval_end": c.interval_end,
-                })
-            for c in self._cryptic_candidates)
-        return primary + cryptic + tuple(self._splice_candidates)
+        pass
 
 
 class LargeDeletion(StructuralVariantEffect):
     """A deletion (``<DEL>`` / ``<CN0>``) that removes one or more
-    exons — or an entire gene. Carries the list of affected exons
+    exons â€” or an entire gene. Carries the list of affected exons
     for downstream analysis; the single ``outcome`` is this effect
     itself (callers that want to add RNA evidence or SpliceAI
     scoring construct additional outcomes and wrap the result)."""
@@ -1101,14 +1022,14 @@ class Inversion(StructuralVariantEffect):
 
 class GeneFusion(StructuralVariantEffect):
     """A breakend (``<BND>``) whose mate lies in another
-    protein-coding gene — the canonical fusion shape.
+    protein-coding gene â€” the canonical fusion shape.
 
     Carries the two partner transcripts (5' and 3') and, when the
     annotator has enough context, a :class:`MutantTranscript` built
     from :class:`ReferenceSegment` entries describing the fused
     allele. Predicting the exact fused-protein sequence requires
     knowing which exons are retained, which typically needs RNA
-    evidence — outcomes beyond "this is a plausible fusion" are
+    evidence â€” outcomes beyond "this is a plausible fusion" are
     left to downstream tools that attach :class:`Outcome` objects
     with ``source="isovar"`` / ``"longread_assembly"`` / etc.
     """
@@ -1127,7 +1048,7 @@ class GeneFusion(StructuralVariantEffect):
 class TranslocationToIntergenic(StructuralVariantEffect):
     """A breakend whose mate lies in intergenic space. The
     downstream consequence depends on whether the intergenic region
-    contains cryptic splice / ORF signals — reported as a single
+    contains cryptic splice / ORF signals â€” reported as a single
     outcome here, with PR 11's cryptic-exon enumerator adding
     candidate outcomes when applicable."""
 
@@ -1142,7 +1063,7 @@ class CrypticExonCandidate(MutationEffect):
     SV effects rather than standalone.
 
     Not a :class:`TranscriptMutationEffect` because the candidate
-    region may not overlap any existing transcript — it's a *new*
+    region may not overlap any existing transcript â€” it's a *new*
     exon hypothesis. Carries the contig / interval and the motif
     scores as plain fields; external predictors (SpliceAI,
     Pangolin) attach their own scores via the enclosing
@@ -1163,13 +1084,13 @@ class CrypticExonCandidate(MutationEffect):
 
 
 # =====================================================================
-# Haplotype effects — joint consequence of multiple cis variants on
+# Haplotype effects â€” joint consequence of multiple cis variants on
 # the same transcript (#269).
 #
 # When a phase resolver (VCF PS, Isovar assembly, long-read haplotype
 # caller) confirms two or more variants sit on the same physical copy
 # of a transcript, their combined effect on the protein isn't just the
-# sum of per-variant effects — they can share a codon, one can rescue
+# sum of per-variant effects â€” they can share a codon, one can rescue
 # another's frameshift, etc. HaplotypeEffect carries the joint
 # MutantTranscript (via apply_variants_to_transcript) and coexists
 # with the per-variant effects on the same EffectCollection so
@@ -1186,7 +1107,7 @@ class HaplotypeEffect(TranscriptMutationEffect, MultiOutcomeEffect):
     other :class:`PhaseResolver`) groups cis variants together and
     :func:`varcode.mutant_transcript.apply_variants_to_transcript`
     can build a combined mutant cDNA. The per-variant effects stay
-    on the collection — this is additive, not a replacement.
+    on the collection â€” this is additive, not a replacement.
 
     Downstream consumers that want haplotype-level context (peptide
     prediction, ASE, compound het interpretation) read the
@@ -1198,13 +1119,13 @@ class HaplotypeEffect(TranscriptMutationEffect, MultiOutcomeEffect):
     def __init__(
             self, variants, transcript, mutant_transcript,
             phase_source=None):
-        # The HaplotypeEffect is scoped to a set of variants — the
+        # The HaplotypeEffect is scoped to a set of variants â€” the
         # :class:`MutationEffect.variant` slot takes the first one
         # as a back-compat anchor so existing single-variant
         # consumers don't blow up, but real consumers read
         # :attr:`variants`.
         assert len(variants) >= 2, (
-            "HaplotypeEffect requires ≥ 2 cis variants; got %d" % len(variants))
+            "HaplotypeEffect requires â‰¥ 2 cis variants; got %d" % len(variants))
         TranscriptMutationEffect.__init__(self, variants[0], transcript)
         self.variants = tuple(variants)
         self.mutant_transcript = mutant_transcript
@@ -1220,18 +1141,17 @@ class HaplotypeEffect(TranscriptMutationEffect, MultiOutcomeEffect):
 
     @property
     def candidates(self):
-        return self._candidates
+        pass
 
     @property
     def most_likely(self):
-        return self
+        pass
 
     @property
     def mutant_protein_sequence(self):
         """Joint protein translated from the haplotype's cDNA, or
         ``None`` if the edits don't land after the CDS start."""
-        return getattr(
-            self.mutant_transcript, "mutant_protein_sequence", None)
+        pass
 
     def __str__(self):
         return "HaplotypeEffect(%d variants, transcript=%s, source=%s)" % (
@@ -1245,10 +1165,9 @@ class HaplotypeEffect(TranscriptMutationEffect, MultiOutcomeEffect):
 
         Per-variant short descriptions are synthesized from each
         variant's genomic coords when the per-variant effect isn't
-        available here — the transcript-level HGVS would require
+        available here â€” the transcript-level HGVS would require
         re-running the per-variant classifier, which
         ``HaplotypeEffect`` deliberately doesn't do (that work lives
         on the per-variant effects that coexist in the collection).
         """
-        parts = [v.short_description for v in self.variants]
-        return "[" + ";".join(parts) + "]"
+        pass

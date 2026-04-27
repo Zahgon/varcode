@@ -87,19 +87,14 @@ class VariantCollection(Collection):
         backward compatibility with old versions of Varcode and make the common
         case easier.
         """
-        return self.source_to_metadata_dict[self.source]
+        pass
 
     def to_dict(self):
         """
         Since Collection.to_dict() returns a state dictionary with an
         'elements' field we have to rename it to 'variants'.
         """
-        return dict(
-            variants=self.variants,
-            distinct=self.distinct,
-            sort_key=self.sort_key,
-            sources=self.sources,
-            source_to_metadata_dict=self.source_to_metadata_dict)
+        pass
 
     def clone_with_new_elements(self, new_elements):
         """
@@ -110,9 +105,7 @@ class VariantCollection(Collection):
         leaves that dictionary as-is, which may result in extraneous entries
         or missing entries.
         """
-        kwargs = self.to_dict()
-        kwargs["variants"] = new_elements
-        return self.from_dict(kwargs)
+        pass
 
     def effects(
             self, raise_on_error=True, splice_outcomes=False,
@@ -145,38 +138,7 @@ class VariantCollection(Collection):
             :class:`~varcode.MutantTranscript`. See
             openvax/varcode#269.
         """
-        from datetime import datetime, timezone
-
-        from .annotators.registry import resolve_annotator
-        from .phasing import (
-            apply_phase_resolver_to_effects,
-            build_haplotype_effects,
-        )
-
-        annotator_instance = resolve_annotator(annotator)
-        per_variant = [
-            effect
-            for variant in self
-            for effect in variant.effects(
-                raise_on_error=raise_on_error,
-                splice_outcomes=splice_outcomes,
-                annotator=annotator,
-            )
-        ]
-        if phase_resolver is not None:
-            apply_phase_resolver_to_effects(per_variant, phase_resolver)
-            # Joint cis-variant effects sit alongside the per-variant
-            # ones (#269). Consumers pick whichever granularity they
-            # need; top-priority sort still reflects the highest
-            # individual effect severity.
-            per_variant.extend(build_haplotype_effects(
-                self, per_variant, phase_resolver))
-        return EffectCollection(per_variant,
-            annotator=getattr(annotator_instance, "name", None),
-            annotator_version=getattr(annotator_instance, "version", None),
-            annotated_at=datetime.now(timezone.utc).isoformat(
-                timespec="seconds"),
-        )
+        pass
 
     @memoize
     def reference_names(self):
@@ -188,7 +150,7 @@ class VariantCollection(Collection):
         -------
         set of str
         """
-        return {variant.reference_name for variant in self}
+        pass
 
     @memoize
     def original_reference_names(self):
@@ -201,20 +163,20 @@ class VariantCollection(Collection):
         -------
         set of str
         """
-        return {variant.original_reference_name for variant in self}
+        pass
 
     def groupby_gene(self):
-        return self.multi_groupby(lambda x: x.genes)
+        pass
 
     def groupby_gene_name(self):
         """
         Group variants by the gene names they overlap, which may put each
         variant in multiple groups.
         """
-        return self.multi_groupby(lambda x: x.gene_names)
+        pass
 
     def groupby_gene_id(self):
-        return self.multi_groupby(lambda x: x.gene_ids)
+        pass
 
     def gene_counts(self):
         """
@@ -222,29 +184,10 @@ class VariantCollection(Collection):
         derived class (VariantCollection or EffectCollection) to have
         an implementation of groupby_gene_name.
         """
-        return {
-            gene_name: len(group)
-            for (gene_name, group)
-            in self.groupby_gene_name().items()
-        }
+        pass
 
     def detailed_string(self):
-        lines = []
-        gene_groups = self.groupby_gene_id()
-        for gene_id, variant_group in sorted(gene_groups.items()):
-            # in case we are combining variants with different Ensembl releases
-            # use them all to gather gene names
-            gene_names = {
-                variant.ensembl.gene_name_of_gene_id(gene_id)
-                for variant in variant_group
-            }
-            gene_name_str = ", ".join(sorted(gene_names))
-            lines.append("  -- %s (%s):" % (gene_name_str, gene_id))
-            for variant in variant_group:
-                lines.append("  ---- %s" % variant)
-        header = self.short_string()
-        joined_lines = "\n".join(lines)
-        return "%s\n%s" % (header, joined_lines)
+        pass
 
     def filter_by_transcript_expression(
             self,
@@ -264,10 +207,7 @@ class VariantCollection(Collection):
         min_expression_value : float
             Threshold above which we'll keep an effect in the result collection
         """
-        return self.filter_any_above_threshold(
-            multi_key_fn=lambda variant: variant.transcript_ids,
-            value_dict=transcript_expression_dict,
-            threshold=min_expression_value)
+        pass
 
     def filter_by_gene_expression(
             self,
@@ -287,10 +227,7 @@ class VariantCollection(Collection):
         min_expression_value : float
             Threshold above which we'll keep an effect in the result collection
         """
-        return self.filter_any_above_threshold(
-            multi_key_fn=lambda effect: effect.gene_ids,
-            value_dict=gene_expression_dict,
-            threshold=min_expression_value)
+        pass
 
     def exactly_equal(self, other):
         '''
@@ -302,10 +239,7 @@ class VariantCollection(Collection):
         True if the variants in this collection equal the variants in the other
         collection. The Variant.info fields are included in the comparison.
         '''
-        return (
-            self.__class__ == other.__class__ and
-            len(self) == len(other) and
-            all(x.exactly_equal(y) for (x, y) in zip(self, other)))
+        pass
 
     @classmethod
     def _merge_metadata_dictionaries(cls, dictionaries):
@@ -316,17 +250,7 @@ class VariantCollection(Collection):
 
         Returns dictionary with union of all variants and sources.
         """
-        # three levels of nested dictionaries!
-        #   {source name: {variant: {attribute: value}}}
-        combined_dictionary = {}
-        for source_to_metadata_dict in dictionaries:
-            for source_name, variant_to_metadata_dict in source_to_metadata_dict.items():
-                combined_dictionary.setdefault(source_name, {})
-                combined_source_dict = combined_dictionary[source_name]
-                for variant, metadata_dict in variant_to_metadata_dict.items():
-                    combined_source_dict.setdefault(variant, {})
-                    combined_source_dict[variant].update(metadata_dict)
-        return combined_dictionary
+        pass
 
     @classmethod
     def _combine_variant_collections(cls, combine_fn, variant_collections, kwargs):
@@ -349,40 +273,19 @@ class VariantCollection(Collection):
             Optional dictionary of keyword arguments to pass to the initializer
             for VariantCollection.
         """
-        kwargs["variants"] = combine_fn(*[set(vc) for vc in variant_collections])
-        kwargs["source_to_metadata_dict"] = cls._merge_metadata_dictionaries(
-            [vc.source_to_metadata_dict for vc in variant_collections])
-        kwargs["sources"] = set.union(*([vc.sources for vc in variant_collections]))
-        for key, value in variant_collections[0].to_dict().items():
-            # If some optional parameter isn't explicitly specified as an
-            # argument to union() or intersection() then use the same value
-            # as the first VariantCollection.
-            #
-            # I'm doing this so that the meaning of VariantCollection.union
-            # and VariantCollection.intersection with a single argument is
-            # the identity function (rather than setting optional parameters
-            # to their default values.
-            if key not in kwargs:
-                kwargs[key] = value
-        return cls(**kwargs)
+        pass
 
     def union(self, *others, **kwargs):
         """
         Returns the union of variants in a several VariantCollection objects.
         """
-        return self._combine_variant_collections(
-            combine_fn=set.union,
-            variant_collections=(self,) + others,
-            kwargs=kwargs)
+        pass
 
     def intersection(self, *others, **kwargs):
         """
         Returns the intersection of variants in several VariantCollection objects.
         """
-        return self._combine_variant_collections(
-            combine_fn=set.intersection,
-            variant_collections=(self,) + others,
-            kwargs=kwargs)
+        pass
 
     _DATAFRAME_COLUMNS = (
         "chr", "start", "ref", "alt", "gene_name", "gene_id",
@@ -390,20 +293,7 @@ class VariantCollection(Collection):
 
     def to_dataframe(self):
         """Build a DataFrame from this variant collection."""
-        def row_from_variant(variant):
-            return OrderedDict([
-                ("chr", variant.contig),
-                ("start", variant.original_start),
-                ("ref", variant.original_ref),
-                ("alt", variant.original_alt),
-                ("gene_name", ";".join(variant.gene_names)),
-                ("gene_id", ";".join(variant.gene_ids))
-            ])
-        rows = [row_from_variant(v) for v in self]
-        # Always return a DataFrame with the expected columns, even
-        # when empty, so downstream code (CSV round-trip, joins) doesn't
-        # have to special-case len == 0.
-        return pd.DataFrame.from_records(rows, columns=self._DATAFRAME_COLUMNS)
+        pass
 
     def to_csv(self, path, include_header=True):
         """Write this collection to CSV.
@@ -420,17 +310,7 @@ class VariantCollection(Collection):
             explicitly. Pass ``include_header=False`` for fast
             consumers that don't tolerate comment lines.
         """
-        df = self.to_dataframe()
-        if not include_header:
-            df.to_csv(path, index=False)
-            return
-
-        metadata = OrderedDict()
-        metadata["varcode_version"] = _varcode_version
-        metadata["reference_name"] = self._serialized_reference_name()
-        with open(path, "w") as f:
-            write_metadata_header(f, metadata)
-            df.to_csv(f, index=False)
+        pass
 
     def _serialized_reference_name(self):
         """Pick a reference-name string to record in the CSV header.
@@ -438,10 +318,7 @@ class VariantCollection(Collection):
         Uses the first variant's reference_name. Returns None if the
         collection is empty or has no consistent reference.
         """
-        names = {v.reference_name for v in self if v.reference_name}
-        if len(names) == 1:
-            return next(iter(names))
-        return None
+        pass
 
     @classmethod
     def from_csv(
@@ -455,7 +332,7 @@ class VariantCollection(Collection):
 
         The CSV round-trip is human-readable and easy to inspect. For
         byte-for-byte round-trip or for faster loading of large
-        collections (≳10k variants), prefer ``from_json`` — CSV parsing
+        collections (â‰³10k variants), prefer ``from_json`` â€” CSV parsing
         plus per-row Variant construction is significantly slower.
 
         Parameters
@@ -480,60 +357,7 @@ class VariantCollection(Collection):
         -------
         VariantCollection
         """
-        header = read_metadata_header(path)
-        warn_on_version_drift(header, _varcode_version, path)
-        if genome is None:
-            genome = header.get("reference_name")
-        if genome is None:
-            raise ValueError(
-                "from_csv needs a reference genome: pass the `genome` "
-                "argument explicitly, or write the CSV with "
-                "`to_csv(include_header=True)` so `# reference_name=...` "
-                "is recorded in the header. Neither was found at %s." % path)
-
-        # Accept either "chr" or "contig" as the contig column so
-        # CSVs are interchangeable between VariantCollection and
-        # EffectCollection (openvax/varcode#274). Declaring both in
-        # dtype is a no-op for whichever column is absent.
-        df = pd.read_csv(
-            path, comment="#", dtype={"chr": str, "contig": str})
-        contig_col = resolve_contig_column(df.columns)
-        if contig_col is None:
-            raise ValueError(
-                "CSV at %s is missing a contig column: expected one of %s."
-                % (path, list(CONTIG_COLUMN_ALIASES)))
-        required = {"start", "ref", "alt"}
-        missing = required - set(df.columns)
-        if missing:
-            raise ValueError(
-                "CSV at %s is missing required columns: %s" % (
-                    path, sorted(missing)))
-
-        # Extract the columns we need by name and coerce types up front,
-        # then iterate with zip. This is robust against column reordering
-        # and extra columns (unlike itertuples, which depends on
-        # attribute access to valid-identifier column names in fixed
-        # positions) and avoids the per-row overhead of iterrows.
-        contigs = df[contig_col].astype(str)
-        starts = df["start"].astype(int)
-        refs = df["ref"].fillna("")
-        alts = df["alt"].fillna("")
-
-        variants = [
-            Variant(
-                contig=contig,
-                start=start,
-                ref=ref,
-                alt=alt,
-                genome=genome,
-            )
-            for contig, start, ref, alt in zip(contigs, starts, refs, alts)
-        ]
-        return cls(
-            variants=variants,
-            distinct=distinct,
-            sort_key=sort_key,
-        )
+        pass
 
     # ------------------------------------------------------------------
     # Genotype / zygosity access (openvax/varcode#267).
@@ -550,27 +374,18 @@ class VariantCollection(Collection):
         Returns None if the variant isn't tracked in any of this
         collection's source-keyed metadata maps.
         """
-        for variant_map in self.source_to_metadata_dict.values():
-            if variant in variant_map:
-                return variant_map[variant]
-        return None
+        pass
 
     @property
     def samples(self):
         """Sorted list of sample names present in the collection's
         ``sample_info`` metadata (empty if no VCFs with sample columns
         were loaded)."""
-        sample_set = set()
-        for variant_map in self.source_to_metadata_dict.values():
-            for meta in variant_map.values():
-                sample_info = meta.get("sample_info") if meta else None
-                if sample_info:
-                    sample_set.update(sample_info.keys())
-        return sorted(sample_set)
+        pass
 
     def has_sample_data(self):
         """True if the collection has any per-sample genotype info."""
-        return len(self.samples) > 0
+        pass
 
     def genotype(self, variant, sample):
         """Return the ``Genotype`` for ``sample`` at ``variant``.
@@ -593,17 +408,7 @@ class VariantCollection(Collection):
             If the variant's metadata exists but doesn't include the
             requested sample. Subclass of ``KeyError``.
         """
-        meta = self._metadata_for(variant)
-        if meta is None:
-            return None
-        sample_info = meta.get("sample_info")
-        if sample_info is None:
-            return None
-        if sample not in sample_info:
-            raise SampleNotFoundError(
-                "Sample %r not found in %s. Available samples: %s" % (
-                    sample, variant, sorted(sample_info.keys())))
-        return Genotype.from_sample_info(sample_info[sample])
+        pass
 
     def _alt_index_for(self, variant):
         """VCF GT-encoded index (1-based) of the variant's alt on the
@@ -612,13 +417,7 @@ class VariantCollection(Collection):
         Single-alt rows and variants not loaded from VCF effectively
         have alt_allele_index == 0, which encodes to GT index 1.
         """
-        meta = self._metadata_for(variant)
-        if meta is None:
-            return 1
-        idx = meta.get("alt_allele_index")
-        if idx is None:
-            return 1
-        return idx + 1
+        pass
 
     def zygosity(self, variant, sample):
         """Zygosity of the given sample at the given variant.
@@ -626,10 +425,7 @@ class VariantCollection(Collection):
         Multi-allelic aware: at a site split into multiple Variants,
         each asks "does this sample carry *this* alt?".
         """
-        gt = self.genotype(variant, sample)
-        if gt is None:
-            return Zygosity.MISSING
-        return gt.zygosity_for_alt(self._alt_index_for(variant))
+        pass
 
     def for_sample(self, sample):
         """Return a VariantCollection restricted to variants where
@@ -637,40 +433,24 @@ class VariantCollection(Collection):
         for multi-sample VCFs where not every row is called in every
         sample.
         """
-        return self._filter_by_zygosity(
-            sample,
-            keep=lambda z: z in (Zygosity.HETEROZYGOUS, Zygosity.HOMOZYGOUS),
-        )
+        pass
 
     def heterozygous_in(self, sample):
         """Variants where ``sample`` is heterozygous for this variant's alt."""
-        return self._filter_by_zygosity(
-            sample,
-            keep=lambda z: z is Zygosity.HETEROZYGOUS,
-        )
+        pass
 
     def homozygous_alt_in(self, sample):
         """Variants where ``sample`` is homozygous for this variant's alt."""
-        return self._filter_by_zygosity(
-            sample,
-            keep=lambda z: z is Zygosity.HOMOZYGOUS,
-        )
+        pass
 
     def _filter_by_zygosity(self, sample, keep):
         # Pre-validate the sample once so a typo fails loudly rather
         # than silently returning an empty collection.
-        if self.has_sample_data() and sample not in self.samples:
-            raise SampleNotFoundError(
-                "Sample %r not found. Available samples: %s" % (
-                    sample, self.samples))
-        return self.filter(
-            lambda v: keep(self.zygosity(v, sample))
-        )
+        pass
 
     # ------------------------------------------------------------------
     # (end genotype methods)
     # ------------------------------------------------------------------
 
     def clone_without_ucsc_data(self):
-        variants = [v.clone_without_ucsc_data() for v in self]
-        return self.clone_with_new_elements(variants)
+        pass

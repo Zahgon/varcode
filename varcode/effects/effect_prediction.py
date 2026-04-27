@@ -71,75 +71,11 @@ def predict_variant_effects(
     annotator : str, EffectAnnotator, or None
         Which registered :class:`EffectAnnotator` to use per-transcript.
         ``None`` (default) picks up whatever is currently set via
-        :func:`set_default_annotator` / :func:`use_annotator` — today
+        :func:`set_default_annotator` / :func:`use_annotator` â€” today
         that's ``"fast"``. A string is looked up in the registry;
         an instance is used directly. See openvax/varcode#271.
     """
-    # Lazy import — varcode.annotators depends on varcode.effects at
-    # load time, so we defer to break the cycle.
-    from ..annotators.registry import resolve_annotator
-    annotator_instance = resolve_annotator(annotator)
-    annotator_name = getattr(annotator_instance, "name", None)
-    annotator_version = getattr(annotator_instance, "version", None)
-    # if this variant isn't overlapping any genes, return a
-    # Intergenic effect
-    # TODO: look for nearby genes and mark those as Upstream and Downstream
-    # effects
-    try:
-        gene_ids = variant.gene_ids
-        transcripts = variant.transcripts
-    except:
-        if raise_on_error:
-            raise
-        else:
-            return []
-
-    if len(gene_ids) == 0:
-        effects = [Intergenic(variant)]
-    else:
-        # list of all MutationEffects for all genes & transcripts
-        effects = []
-
-        # group transcripts by their gene ID
-        transcripts_grouped_by_gene = \
-            groupby_field(transcripts, 'gene_id')
-
-        # want effects in the list grouped by the gene they come from
-        for gene_id in sorted(gene_ids):
-            if gene_id not in transcripts_grouped_by_gene:
-                # intragenic variant overlaps a gene but not any transcripts
-                gene = variant.genome.gene_by_id(gene_id)
-                effects.append(Intragenic(variant, gene))
-            else:
-                # gene ID  has transcripts overlapped by this variant
-                for transcript in transcripts_grouped_by_gene[gene_id]:
-                    if raise_on_error:
-                        effect = annotator_instance.annotate_on_transcript(
-                            variant, transcript)
-                    else:
-                        try:
-                            effect = annotator_instance.annotate_on_transcript(
-                                variant, transcript)
-                        except (AssertionError, ValueError) as error:
-                            logger.warn(
-                                "Encountered error annotating %s for %s: %s",
-                                variant, transcript, error)
-                            effect = Failure(variant, transcript)
-                    effects.append(effect)
-    from datetime import datetime, timezone
-    annotated_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    collection = EffectCollection(
-        effects,
-        annotator=annotator_name,
-        annotator_version=annotator_version,
-        annotated_at=annotated_at,
-    )
-    if splice_outcomes:
-        # Lazy import to avoid circular deps; splice_outcomes lives at
-        # the package root and consumes effect_classes.
-        from ..splice_outcomes import wrap_splice_effects_in_collection
-        collection = wrap_splice_effects_in_collection(collection)
-    return collection
+    pass
 
 
 def predict_variant_effect_on_transcript_or_failure(variant, transcript):
@@ -148,17 +84,7 @@ def predict_variant_effect_on_transcript_or_failure(variant, transcript):
     suppress raised exceptions by converting them into `Failure` effect
     values.
     """
-    try:
-        return predict_variant_effect_on_transcript(
-            variant=variant,
-            transcript=transcript)
-    except (AssertionError, ValueError) as error:
-        logger.warn(
-            "Encountered error annotating %s for %s: %s",
-            variant,
-            transcript,
-            error)
-        return Failure(variant, transcript)
+    pass
 
 
 def predict_variant_effect_on_transcript(variant, transcript):
@@ -170,104 +96,7 @@ def predict_variant_effect_on_transcript(variant, transcript):
         transcript :  Transcript
             Transcript we're going to apply mutation to.
         """
-
-        if transcript.__class__ is not Transcript:
-            raise TypeError(
-                "Expected %s : %s to have type Transcript" % (
-                    transcript, type(transcript)))
-
-        # check for non-coding transcripts first, since
-        # every non-coding transcript is "incomplete".
-        if not transcript.is_protein_coding:
-            return NoncodingTranscript(variant, transcript)
-
-        if not transcript.complete:
-            return IncompleteTranscript(variant, transcript)
-
-        # since we're using inclusive base-1 coordinates,
-        # checking for overlap requires special logic for insertions
-        is_insertion = variant.is_insertion
-
-        # determine if any exons are deleted, and if not,
-        # what is the closest exon and how far is this variant
-        # from that exon (overlapping the exon = 0 distance)
-        completely_lost_exons = []
-
-        # list of which (exon #, Exon) pairs this mutation overlaps
-        overlapping_exon_numbers_and_exons = []
-
-        distance_to_nearest_exon = float("inf")
-
-        start_in_exon = False
-        end_in_exon = False
-
-        nearest_exon = None
-
-        variant_start = variant.trimmed_base1_start
-        variant_end = variant.trimmed_base1_end
-
-        for i, exon in enumerate(transcript.exons):
-            if variant_start <= exon.start and variant_end >= exon.end:
-                completely_lost_exons.append(exon)
-
-            if is_insertion and exon.strand == "+" and variant_end == exon.end:
-                # insertions after an exon don't overlap the exon
-                distance = 1
-            elif is_insertion and exon.strand == "-" and variant_start == exon.start:
-                distance = 1
-            else:
-                distance = exon.distance_to_interval(variant_start, variant_end)
-
-            if distance == 0:
-                overlapping_exon_numbers_and_exons.append((i + 1, exon))
-                # start is contained in current exon
-                if exon.start <= variant_start <= exon.end:
-                    start_in_exon = True
-                # end is contained in current exon
-                if exon.end >= variant_end >= exon.start:
-                    end_in_exon = True
-            elif distance < distance_to_nearest_exon:
-                    distance_to_nearest_exon = distance
-                    nearest_exon = exon
-
-        if len(overlapping_exon_numbers_and_exons) == 0:
-            intronic_effect_class = choose_intronic_effect_class(
-                variant=variant,
-                nearest_exon=nearest_exon,
-                distance_to_exon=distance_to_nearest_exon)
-            return intronic_effect_class(
-                variant=variant,
-                transcript=transcript,
-                nearest_exon=nearest_exon,
-                distance_to_exon=distance_to_nearest_exon)
-        elif len(completely_lost_exons) > 0 or (
-                len(overlapping_exon_numbers_and_exons) > 1):
-            # if spanning multiple exons, or completely deleted an exon
-            # then consider that an ExonLoss mutation
-            exons = [exon for (_, exon) in overlapping_exon_numbers_and_exons]
-            return ExonLoss(variant, transcript, exons)
-
-        assert len(overlapping_exon_numbers_and_exons) == 1
-
-        exon_number, exon = overlapping_exon_numbers_and_exons[0]
-
-        exonic_effect_annotation = exonic_transcript_effect(
-            variant, exon, exon_number, transcript)
-
-        # simple case: both start and end are in the same
-        if start_in_exon and end_in_exon:
-            return exonic_effect_annotation
-        elif isinstance(exonic_effect_annotation, ExonicSpliceSite):
-            # if mutation bleeds over into intro but even just
-            # the exonic portion got annotated as an exonic splice site
-            # then return it
-            return exonic_effect_annotation
-
-        return ExonicSpliceSite(
-            variant=variant,
-            transcript=transcript,
-            exon=exon,
-            alternate_effect=exonic_effect_annotation)
+        pass
 
 
 def _canonical_splice_base(strand, before_exon, distance_to_exon):
@@ -279,7 +108,7 @@ def _canonical_splice_base(strand, before_exon, distance_to_exon):
         3' acceptor: ...AG | exon...
 
     On the + strand these appear as GT/AG directly. On the - strand, the
-    complement is used (GT → AC, AG → CT) and the positions are mirrored
+    complement is used (GT â†’ AC, AG â†’ CT) and the positions are mirrored
     relative to the exon boundary.
 
     Parameters
@@ -292,28 +121,7 @@ def _canonical_splice_base(strand, before_exon, distance_to_exon):
     distance_to_exon : int
         1 or 2 (positions within the canonical splice dinucleotide).
     """
-    if distance_to_exon not in (1, 2):
-        return None
-    if strand == "+":
-        if before_exon:
-            # Acceptor AG: -2=A, -1=G (genomic + strand)
-            return "A" if distance_to_exon == 2 else "G"
-        else:
-            # Donor GT: +1=G, +2=T (genomic + strand)
-            return "G" if distance_to_exon == 1 else "T"
-    else:
-        if before_exon:
-            # Reverse-strand acceptor: AG on the - strand pre-mRNA
-            # appears as CT on the + strand. Positions are at exon.end+1
-            # and exon.end+2 (higher genomic coordinates).
-            # +1 = complement(G) = C, +2 = complement(A) = T
-            return "C" if distance_to_exon == 1 else "T"
-        else:
-            # Reverse-strand donor: GT on the - strand pre-mRNA
-            # appears as AC on the + strand. Positions are at exon.start-1
-            # and exon.start-2 (lower genomic coordinates).
-            # -1 = complement(G) = C, -2 = complement(T) = A
-            return "C" if distance_to_exon == 1 else "A"
+    pass
 
 
 def choose_intronic_effect_class(
@@ -324,59 +132,7 @@ def choose_intronic_effect_class(
     Infer effect of variant which does not overlap any exon of
     the given transcript.
     """
-    assert distance_to_exon > 0, \
-        "Expected intronic effect to have distance_to_exon > 0, got %d" % (
-            distance_to_exon,)
-
-    if nearest_exon.strand == "+":
-        # if exon on positive strand
-        start_before = variant.trimmed_base1_start < nearest_exon.start
-        start_same = variant.trimmed_base1_start == nearest_exon.start
-        before_exon = start_before or (variant.is_insertion and start_same)
-    else:
-        # if exon on negative strand
-        end_after = variant.trimmed_base1_end > nearest_exon.end
-        end_same = variant.trimmed_base1_end == nearest_exon.end
-        before_exon = end_after or (variant.is_insertion and end_same)
-
-    # distance cutoffs based on consensus splice sequences from
-    # http://www.ncbi.nlm.nih.gov/pmc/articles/PMC2947103/
-    # 5' splice site: MAG|GURAGU consensus
-    #   M is A or C; R is purine; | is the exon-intron boundary
-    # 3' splice site: YAG|R
-    if distance_to_exon <= 2:
-        # For SNVs at the canonical splice dinucleotide positions,
-        # check whether the reference base matches the expected canonical
-        # signal. If the reference is non-canonical, the splice site was
-        # already unusual, so downgrade to IntronicSpliceSite.
-        canonical = _canonical_splice_base(
-            nearest_exon.strand, before_exon, distance_to_exon)
-        ref = variant.trimmed_ref
-        if canonical and len(ref) == 1 and ref != canonical:
-            # Reference doesn't match canonical splice signal at this
-            # position — this is a non-canonical splice site.
-            return IntronicSpliceSite
-
-        if before_exon:
-            # 2 last nucleotides of intron before exon are the splice
-            # acceptor site, typically "AG"
-            return SpliceAcceptor
-        else:
-            # 2 first nucleotides of intron after exon are the splice donor
-            # site, typically "GT"
-            return SpliceDonor
-    elif not before_exon and distance_to_exon <= 6:
-        # variants in nucleotides 3-6 at start of intron aren't as certain
-        # to cause problems as nucleotides 1-2 but still implicated in
-        # alternative splicing
-        return IntronicSpliceSite
-    elif before_exon and distance_to_exon <= 3:
-        # nucleotide -3 before exon is part of the 3' splicing
-        # motif but allows for more degeneracy than the -2, -1 nucleotides
-        return IntronicSpliceSite
-    else:
-        # intronic mutation unrelated to splicing
-        return Intronic
+    pass
 
 
 def exonic_transcript_effect(variant, exon, exon_number, transcript):
@@ -396,108 +152,4 @@ def exonic_transcript_effect(variant, exon, exon_number, transcript):
 
     transcript : pyensembl.Transcript
     """
-
-    genome_ref = variant.trimmed_ref
-    genome_alt = variant.trimmed_alt
-    variant_start = variant.trimmed_base1_start
-    variant_end = variant.trimmed_base1_end
-
-    # clip mutation to only affect the current exon
-    if variant_start < exon.start:
-        # if mutation starts before current exon then only look
-        # at nucleotides which overlap the exon
-        logger.info('Mutation in variant %s starts before exon %s', variant, exon)
-        assert len(genome_ref) > 0, "Unexpected insertion into intron"
-        n_skip_start = exon.start - variant_start
-        genome_ref = genome_ref[n_skip_start:]
-        genome_alt = genome_alt[n_skip_start:]
-        genome_start = exon.start
-    else:
-        genome_start = variant_start
-
-    if variant_end > exon.end:
-        # if mutation goes past exon end then only look at nucleotides
-        # which overlap the exon
-        logger.info('Mutation in variant %s ends after exon %s', variant, exon)
-        n_skip_end = variant_end - exon.end
-        genome_ref = genome_ref[:-n_skip_end]
-        genome_alt = genome_alt[:len(genome_ref)]
-        genome_end = exon.end
-    else:
-        genome_end = variant_end
-
-    transcript_offset = interval_offset_on_transcript(
-        genome_start, genome_end, transcript)
-
-    if transcript.on_backward_strand:
-        cdna_ref = reverse_complement(genome_ref)
-        cdna_alt = reverse_complement(genome_alt)
-    else:
-        cdna_ref = genome_ref
-        cdna_alt = genome_alt
-
-    n_ref = len(cdna_ref)
-
-    expected_ref = str(
-        transcript.sequence[transcript_offset:transcript_offset + n_ref])
-
-    if cdna_ref != expected_ref:
-        raise ReferenceMismatchError(
-            variant=variant,
-            transcript=transcript,
-            expected_ref=expected_ref,
-            observed_ref=cdna_ref,
-            transcript_offset=transcript_offset,
-            genome_start=genome_start,
-            genome_end=genome_end,
-        )
-
-    utr5_length = min(transcript.start_codon_spliced_offsets)
-
-    # does the variant start inside the 5' UTR?
-    if utr5_length > transcript_offset:
-        # does the variant end after the 5' UTR, within the coding region?
-        if utr5_length < transcript_offset + n_ref:
-            # TODO: we *might* lose the Kozak sequence or the start codon
-            # but without looking at the modified sequence how can we tell
-            # for sure that this is a start-loss variant?
-            return StartLoss(variant, transcript)
-        else:
-            # if variant contained within 5' UTR
-            return FivePrimeUTR(variant, transcript)
-
-    utr3_offset = max(transcript.stop_codon_spliced_offsets) + 1
-
-    if transcript_offset >= utr3_offset:
-        return ThreePrimeUTR(variant, transcript)
-
-    exon_start_offset = interval_offset_on_transcript(
-        exon.start, exon.end, transcript)
-    exon_end_offset = exon_start_offset + len(exon) - 1
-
-    # Further below we're going to try to predict exonic splice site
-    # modifications, which will take this effect_annotation as their
-    # alternative hypothesis for what happens if splicing doesn't change.
-    # If the mutation doesn't affect an exonic splice site, then
-    # we'll just return this effect.
-    coding_effect_annotation = predict_variant_coding_effect_on_transcript(
-        variant=variant,
-        transcript=transcript,
-        trimmed_cdna_ref=cdna_ref,
-        trimmed_cdna_alt=cdna_alt,
-        transcript_offset=transcript_offset)
-
-    if changes_exonic_splice_site(
-            transcript=transcript,
-            transcript_ref=cdna_ref,
-            transcript_alt=cdna_alt,
-            transcript_offset=transcript_offset,
-            exon_start_offset=exon_start_offset,
-            exon_end_offset=exon_end_offset,
-            exon_number=exon_number):
-        return ExonicSpliceSite(
-            variant=variant,
-            transcript=transcript,
-            exon=exon,
-            alternate_effect=coding_effect_annotation)
-    return coding_effect_annotation
+    pass

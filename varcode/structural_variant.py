@@ -14,15 +14,15 @@
 
 varcode's core :class:`~varcode.Variant` models point variants,
 MNVs, and simple indels as explicit ref/alt nucleotide strings.
-Structural variants — deletions, duplications, inversions, large
-insertions, translocations / breakends — don't fit that shape; they
+Structural variants â€” deletions, duplications, inversions, large
+insertions, translocations / breakends â€” don't fit that shape; they
 were previously filtered at VCF load time by :func:`_is_symbolic_allele`
 (#88, #264).
 
 This module introduces :class:`StructuralVariant`, a :class:`Variant`
 subclass that preserves the SV-specific fields (type, end position,
 breakend mate, confidence intervals) instead of dropping them. The
-class is deliberately minimal — it describes *what the VCF said*, not
+class is deliberately minimal â€” it describes *what the VCF said*, not
 *what the biological consequence is*. Effect annotation happens in
 :class:`~varcode.annotators.structural_variant.StructuralVariantAnnotator`
 (PR 10).
@@ -33,25 +33,25 @@ Design notes for future integrations
 The ``StructuralVariant`` shape is intentionally open to these
 downstream integrations without forcing them into the core class:
 
-* **Full-genome / personalized-genome support** — a caller with a
+* **Full-genome / personalized-genome support** â€” a caller with a
   patient-specific reference FASTA can pass a different ``genome=``
   to the SV, just like for point variants. varcode's pyensembl
   genome hook is agnostic to whether the reference is GRCh38 or a
   custom assembly.
 
-* **Long-read-assembly resolution** — callers that have resolved the
+* **Long-read-assembly resolution** â€” callers that have resolved the
   rearranged allele (e.g. via Shasta, hifiasm, or a targeted local
   assembly) can attach the assembled sequence as
   :attr:`alt_assembly`. The SV annotator can prefer that over
   inferring the rearranged allele from breakpoint coordinates alone.
 
-* **Short-read RNA evidence** — evidence from RNA-seq (Isovar-style
+* **Short-read RNA evidence** â€” evidence from RNA-seq (Isovar-style
   junction reads, exon-skipping counts) attaches through the
   :class:`~varcode.outcomes.Outcome` ``evidence`` dict rather than
   fields on the variant itself. This keeps variants immutable and
   lets multiple pieces of evidence accumulate per outcome.
 
-* **External SV callers' extra fields** — CIPOS / CIEND / HOMLEN /
+* **External SV callers' extra fields** â€” CIPOS / CIEND / HOMLEN /
   SVMETHOD etc. go into :attr:`info`, an open-ended dict. The named
   fields (:attr:`sv_type`, :attr:`end`, etc.) are the only ones the
   annotator requires; the rest ride along for downstream consumers.
@@ -62,7 +62,7 @@ from typing import Any, Mapping, Optional, Tuple
 from .variant import Variant
 
 
-# Canonical SV-type codes. Matches VCF 4.3 §5.4 plus common extensions.
+# Canonical SV-type codes. Matches VCF 4.3 Â§5.4 plus common extensions.
 SV_TYPES = frozenset({
     "DEL",     # deletion
     "DUP",     # duplication
@@ -74,8 +74,8 @@ SV_TYPES = frozenset({
 
 
 class StructuralVariant(Variant):
-    """A structural variant — deletion, duplication, inversion,
-    insertion, CNV, or breakend — too large or too complex to
+    """A structural variant â€” deletion, duplication, inversion,
+    insertion, CNV, or breakend â€” too large or too complex to
     represent as a simple ref/alt nucleotide pair.
 
     Subclasses :class:`Variant` so ``isinstance(v, Variant)`` still
@@ -87,9 +87,9 @@ class StructuralVariant(Variant):
 
     The SV position model:
 
-    * :attr:`start` — 1-based start of the affected region
+    * :attr:`start` â€” 1-based start of the affected region
       (matches VCF POS).
-    * :attr:`end` — 1-based *inclusive* end. For a DEL/DUP/INV/CNV
+    * :attr:`end` â€” 1-based *inclusive* end. For a DEL/DUP/INV/CNV
       this is the SV endpoint on the same contig. For an INS it
       equals start (insertions are zero-width in reference coords).
       For a BND, ``end == start`` and the other breakpoint lives in
@@ -107,7 +107,7 @@ class StructuralVariant(Variant):
         1-based inclusive end position. Defaults to ``start`` for
         zero-width SVs (INS, BND).
     alt : str, optional
-        Original ALT field from the VCF — ``<DEL>``, ``<INS:ME:ALU>``,
+        Original ALT field from the VCF â€” ``<DEL>``, ``<INS:ME:ALU>``,
         ``G]17:198982]``, etc. Kept so round-trip to VCF is possible.
         Defaults to ``"<{sv_type}>"``.
     ref : str, optional
@@ -121,7 +121,7 @@ class StructuralVariant(Variant):
         For BND: one of ``"[["``, ``"[]"``, ``"][``, ``"]]"``
         encoding the VCF 4.1 breakend strand + direction shorthand
         (first bracket = preceding; second = following). See VCF
-        §5.4 for the full grammar.
+        Â§5.4 for the full grammar.
     ci_start : (int, int), optional
         Confidence interval around ``start`` (VCF CIPOS).
     ci_end : (int, int), optional
@@ -193,7 +193,7 @@ class StructuralVariant(Variant):
             normalize_contig_names=normalize_contig_names,
             convert_ucsc_contig_names=convert_ucsc_contig_names)
 
-        # Override end position — base Variant ignores end for SNVs
+        # Override end position â€” base Variant ignores end for SNVs
         # but we need it as an explicit SV endpoint.
         self.end = int(end)
 
@@ -213,34 +213,23 @@ class StructuralVariant(Variant):
 
     @property
     def is_structural(self) -> bool:
-        return True
+        pass
 
     @property
     def symbolic_alt(self) -> str:
         """The original symbolic / breakend ALT string from the VCF."""
-        return self._sv_alt
+        pass
 
     @property
     def length(self) -> Optional[int]:
         """Length of the SV span in reference coordinates, when
         well-defined. ``None`` for breakends (the span depends on
         the mate, which may be on another contig)."""
-        if self.sv_type == "BND":
-            return None
-        if self.sv_type == "INS":
-            # Pure insertion: the length is the inserted sequence's
-            # length, not an interval on the reference. Callers that
-            # need the ref-coord span see 0 (INS is zero-width on ref).
-            return 0
-        return self.end - self.start + 1
+        pass
 
     @property
     def short_description(self) -> str:
-        if self.sv_type == "BND":
-            mate = "%s:%s" % (self.mate_contig, self.mate_start)
-            return "BND(%s:%d -> %s)" % (self.contig, self.start, mate)
-        return "%s(%s:%d-%d)" % (
-            self.sv_type, self.contig, self.start, self.end)
+        pass
 
     def __str__(self) -> str:
         return (

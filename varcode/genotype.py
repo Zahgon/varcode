@@ -11,7 +11,7 @@
 # limitations under the License.
 
 """
-Per-sample genotype representation — see openvax/varcode#267.
+Per-sample genotype representation â€” see openvax/varcode#267.
 
 A ``Genotype`` captures one sample's call at one variant locus: the
 alleles observed, whether the call was phased, and any supporting
@@ -53,27 +53,15 @@ def parse_gt_string(gt_str):
     * Standard diploid: ``"0/1"``, ``"1/1"``, ``"1/2"``
     * Phased diploid: ``"0|1"``, ``"1|0"``
     * Haploid (chrY, chrM): ``"1"``, ``"0"``
-    * Polyploid: ``"0/1/1"`` → alleles = (0, 1, 1)
+    * Polyploid: ``"0/1/1"`` â†’ alleles = (0, 1, 1)
     * Missing: ``"./."``, ``"."``, ``""``, ``None``
-    * Partial missing: ``"./1"`` → alleles = (None, 1)
+    * Partial missing: ``"./1"`` â†’ alleles = (None, 1)
 
     Returns a tuple ``(alleles, phased)`` where ``alleles`` is a tuple
     of ``Optional[int]`` (``None`` for missing) and ``phased`` is
     ``True`` iff the string used the ``|`` delimiter.
     """
-    if not gt_str or gt_str == ".":
-        return ((None,), False)
-    if "|" in gt_str:
-        phased = True
-        parts = gt_str.split("|")
-    else:
-        phased = False
-        parts = gt_str.split("/")
-    alleles = tuple(
-        None if p == "." else int(p)
-        for p in parts
-    )
-    return alleles, phased
+    pass
 
 
 @dataclass(frozen=True)
@@ -110,42 +98,27 @@ class Genotype(DataclassSerializable):
         Handles the keys varcode normally sees: ``GT``, ``AD``, ``DP``,
         ``GQ``, ``PS``. Missing keys default to ``None``.
         """
-        if sample_info is None:
-            return cls(raw_gt="./.", alleles=(None, None), phased=False)
-        gt_str = sample_info.get("GT")
-        if gt_str is None:
-            gt_str = "./."
-        alleles, phased = parse_gt_string(gt_str)
-        ad = sample_info.get("AD")
-        return cls(
-            raw_gt=gt_str,
-            alleles=alleles,
-            phased=phased,
-            phase_set=sample_info.get("PS"),
-            allele_depths=tuple(ad) if ad is not None else None,
-            total_depth=sample_info.get("DP"),
-            genotype_quality=sample_info.get("GQ"),
-        )
+        pass
 
     # ---- general predicates (alt-agnostic) --------------------------
 
     @property
     def is_called(self) -> bool:
         """True if at least one allele is non-None."""
-        return any(a is not None for a in self.alleles)
+        pass
 
     @property
     def is_missing(self) -> bool:
-        return not self.is_called
+        pass
 
     @property
     def ploidy(self) -> int:
         """Number of alleles in the call (including missing)."""
-        return len(self.alleles)
+        pass
 
     @property
     def is_haploid(self) -> bool:
-        return self.ploidy == 1
+        pass
 
     # ---- alt-relative predicates ------------------------------------
 
@@ -156,18 +129,11 @@ class Genotype(DataclassSerializable):
         the row, ``2`` is the second, etc. (i.e. one more than
         ``alt_allele_index`` from the VariantCollection metadata).
         """
-        return any(
-            a == alt_index
-            for a in self.alleles
-            if a is not None
-        )
+        pass
 
     def copies_of_alt(self, alt_index: int) -> int:
         """Number of haplotypes carrying the given alt."""
-        return sum(
-            1 for a in self.alleles
-            if a is not None and a == alt_index
-        )
+        pass
 
     def zygosity_for_alt(self, alt_index: int) -> Zygosity:
         """Classify the sample's zygosity relative to one alt allele.
@@ -176,15 +142,7 @@ class Genotype(DataclassSerializable):
         ``HETEROZYGOUS`` (one copy of this alt, one of a different
         alt); queried for alt ``3`` it returns ``ABSENT``.
         """
-        called = [a for a in self.alleles if a is not None]
-        if len(called) == 0:
-            return Zygosity.MISSING
-        n_copies = sum(1 for a in called if a == alt_index)
-        if n_copies == 0:
-            return Zygosity.ABSENT
-        if n_copies == len(called):
-            return Zygosity.HOMOZYGOUS
-        return Zygosity.HETEROZYGOUS
+        pass
 
     # ---- depth helpers ----------------------------------------------
 
@@ -195,8 +153,4 @@ class Genotype(DataclassSerializable):
         position 1, etc., so ``alt_index`` should use GT encoding
         (``1`` = first alt).
         """
-        if self.allele_depths is None:
-            return None
-        if alt_index >= len(self.allele_depths):
-            return None
-        return self.allele_depths[alt_index]
+        pass

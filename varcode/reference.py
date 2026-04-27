@@ -132,7 +132,7 @@ def is_ucsc_reference_name(name):
     -------
     bool
     """
-    return (normalize_reference_name(name) in normalized_ucsc_reference_names)
+    pass
 
 # merge the UCSC aliases, which are only an approximate correspondence between
 # genomes (e.g. hg19 isn't exactly GRCh37) and the more straightforward
@@ -162,16 +162,7 @@ def most_recent_assembly_name(assembly_names):
     where "recency" is determined by sorting based on the numeric element of
     the assembly name.
     """
-    match_recency = [
-        int(re.search(r'\d+', assembly_name).group())
-        for assembly_name in assembly_names
-    ]
-    sorted_list_of_names = [
-        assembly
-        for (number, assembly) in
-        sorted(zip(match_recency, assembly_names), reverse=True)]
-    most_recent = sorted_list_of_names[0]
-    return most_recent
+    pass
 
 
 def choose_best_assembly_name(assembly_names):
@@ -189,20 +180,7 @@ def choose_best_assembly_name(assembly_names):
     -------
     str
     """
-    assembly_names = set(assembly_names)
-
-    if len(assembly_names) == 1:
-        return list(assembly_names)[0]
-
-    assembly_names_ucsc = {
-        name for name in assembly_names if is_ucsc_reference_name(name)}
-    assembly_names_ensembl = assembly_names.difference(assembly_names_ucsc)
-    if assembly_names_ensembl:
-        # drop the UCSC reference names and pick only between the Ensembl
-        # compatible names
-        return most_recent_assembly_name(assembly_names_ensembl)
-    else:
-        return most_recent_assembly_name(assembly_names_ucsc)
+    pass
 
 def _collect_candidate_matches(reference_name_or_path):
     """
@@ -222,36 +200,7 @@ def _collect_candidate_matches(reference_name_or_path):
     If the input is a reference name and not a filename/path then the second
     list will be empty.
     """
-    normalized_reference_name_or_path = \
-        normalize_reference_name(reference_name_or_path)
-
-    # if reference_name_or_path is an actual genome name, like GRCh37 then
-    # reference_filename_lower will just be the lowercase of the genome name
-    # ("grch37) but if it was a full path to a reference file, such as
-    # '/path/to/GRCh37.fasta' then reference_filename_lower will be
-    # 'grch37.fasta'
-    normalized_reference_filename = os.path.basename(normalized_reference_name_or_path)
-
-    file_name_matches = []
-    full_path_matches = []
-    for assembly_name in canonical_reference_names:
-        candidate_list = [assembly_name] + alias_dict_with_ucsc.get(assembly_name, [])
-        for candidate in candidate_list:
-            normalized_candidate = normalize_reference_name(candidate)
-            name_to_add = (
-                candidate
-                if is_ucsc_reference_name(candidate)
-                else assembly_name)
-            if normalized_candidate in normalized_reference_filename:
-                file_name_matches.append(name_to_add)
-
-            elif normalized_candidate in normalized_reference_name_or_path:
-                full_path_matches.append(name_to_add)
-
-    # remove duplicate matches (happens due to overlapping aliases)
-    file_name_matches = list(set(file_name_matches))
-    full_path_matches = list(set(full_path_matches))
-    return file_name_matches, full_path_matches
+    pass
 
 @memoize
 def infer_reference_name(reference_name_or_path):
@@ -260,30 +209,7 @@ def infer_reference_name(reference_name_or_path):
     that reference's FASTA file), return its canonical name
     as used by Ensembl.
     """
-    file_name_matches, full_path_matches = _collect_candidate_matches(
-        reference_name_or_path)
-    # given set of existing matches, choose one to return
-    # (first select based on file_name, then full path. If multiples, use most recent)
-    if len(file_name_matches) == 1:
-        match = file_name_matches[0]
-    elif len(file_name_matches) > 1:
-        # separate logic for >1 vs 1 to give informative warning
-        match = choose_best_assembly_name(file_name_matches)
-        warn(
-            ('More than one reference ({}) matches path in header ({}); '
-             'the most recent one ({}) was used.').format(
-                ','.join(file_name_matches), reference_name_or_path, match))
-    elif len(full_path_matches) >= 1:
-        # combine full-path logic since warning is the same
-        match = choose_best_assembly_name(full_path_matches)
-        warn((
-            'Reference could not be matched against filename ({}); '
-            'using best match against full path ({}).').format(
-                reference_name_or_path, match))
-    else:
-        raise ValueError(
-            "Failed to infer genome assembly name for %s" % reference_name_or_path)
-    return match
+    pass
 
 
 @memoize
@@ -302,16 +228,7 @@ def infer_genome_for_reference_name(reference_name):
     pyensembl.EnsemblRelease and a boolean flag indicating whether
     UCSC genome was converted to Ensembl.
     """
-    converted_ucsc_to_ensembl = False
-    reference_name = infer_reference_name(reference_name)
-    if is_ucsc_reference_name(reference_name):
-        if reference_name not in ucsc_to_ensembl_reference_names:
-            raise ValueError(
-                "Unrecognized UCSC reference name '%s'" % reference_name)
-        reference_name = ucsc_to_ensembl_reference_names[reference_name]
-        converted_ucsc_to_ensembl = True
-    genome =  get_genome_for_ensembl_reference_name(reference_name)
-    return genome, converted_ucsc_to_ensembl
+    pass
 
 @memoize
 def infer_genome(genome_object_string_or_int):
@@ -329,18 +246,4 @@ def infer_genome(genome_object_string_or_int):
     the input requested a UCSC genome (e.g. "hg19") and an Ensembl (e.g. GRCh37)
     was returned as a substitute.
     """
-    converted_ucsc_to_ensembl = False
-    if isinstance(genome_object_string_or_int, Genome):
-        genome =  genome_object_string_or_int
-    elif is_integer(genome_object_string_or_int):
-        genome = cached_ensembl_release(genome_object_string_or_int)
-    elif is_string(genome_object_string_or_int):
-        genome, converted_ucsc_to_ensembl = \
-            infer_genome_for_reference_name(genome_object_string_or_int)
-    else:
-        raise TypeError(
-            ("Expected genome to be an int, string, or pyensembl.Genome "
-                "instance, got %s : %s") % (
-                str(genome_object_string_or_int),
-                type(genome_object_string_or_int)))
-    return genome, converted_ucsc_to_ensembl
+    pass

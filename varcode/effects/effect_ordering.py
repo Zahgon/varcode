@@ -55,7 +55,7 @@ transcript_effect_priority_list = [
     NoncodingTranscript,
     Intronic,
     # speculative intron-retention / cryptic-splice / cryptic-exon
-    # candidates — surface above plain Intronic but below any
+    # candidates â€” surface above plain Intronic but below any
     # characterized coding effect, since they're placeholder outcomes
     # that downstream scoring (SpliceAI, RNA evidence) refines (#340).
     CrypticExonCandidate,
@@ -81,7 +81,7 @@ transcript_effect_priority_list = [
     Insertion,
     Deletion,
     ComplexSubstitution,
-    # BND whose mate lands in intergenic space — disruptive but
+    # BND whose mate lands in intergenic space â€” disruptive but
     # without a characterized fusion partner; sort above
     # ComplexSubstitution and below stop-codon / frame-shifting
     # coding effects (#340).
@@ -100,21 +100,21 @@ transcript_effect_priority_list = [
     StartLoss,
     # out-of-frame insertion or deletion
     FrameShift,
-    # large tandem duplication of one or more exons — similar
+    # large tandem duplication of one or more exons â€” similar
     # disruption profile as FrameShift at protein level (#340).
     LargeDuplication,
-    # inversion of one or more exons — strand flip always disrupts
+    # inversion of one or more exons â€” strand flip always disrupts
     # the affected reading frame (#340).
     Inversion,
     # single-exon ExonLoss (from point variants or SV-like edits
     # within a single transcript); below LargeDeletion because the
     # multi-exon SV has broader impact.
     ExonLoss,
-    # large structural deletion covering one or more whole exons —
+    # large structural deletion covering one or more whole exons â€”
     # ranks above point-level ExonLoss because it typically removes
     # more of the coding sequence.
     LargeDeletion,
-    # novel fused protein — highest transcript-level impact, since
+    # novel fused protein â€” highest transcript-level impact, since
     # the product is a new chimera with no reference analog (#340).
     GeneFusion,
     # joint cis-variant effect on a single transcript (#269).
@@ -136,12 +136,11 @@ def effect_priority(effect):
     Returns the integer priority for a given transcript effect.
 
     Effects may opt out of class-based priority lookup by exposing a
-    ``priority_class`` attribute — used by wrapper classes like
+    ``priority_class`` attribute â€” used by wrapper classes like
     :class:`varcode.splice_outcomes.SpliceOutcomeSet` to delegate to
     the wrapped effect's class.
     """
-    cls = getattr(effect, "priority_class", None) or effect.__class__
-    return transcript_effect_priority_dict.get(cls, -1)
+    pass
 
 
 def apply_to_field_if_exists(effect, field_name, fn, default):
@@ -149,11 +148,7 @@ def apply_to_field_if_exists(effect, field_name, fn, default):
     Apply function to specified field of effect if it is not None,
     otherwise return default.
     """
-    value = getattr(effect, field_name, None)
-    if value is None:
-        return default
-    else:
-        return fn(value)
+    pass
 
 
 def apply_to_transcript_if_exists(effect, fn, default):
@@ -161,19 +156,11 @@ def apply_to_transcript_if_exists(effect, fn, default):
     Apply function to transcript associated with effect,
     if it exists, otherwise return default.
     """
-    return apply_to_field_if_exists(
-        effect=effect,
-        field_name="transcript",
-        fn=fn,
-        default=default)
+    pass
 
 
 def apply_to_gene_if_exists(effect, fn, default):
-    return apply_to_field_if_exists(
-        effect=effect,
-        field_name="gene",
-        fn=fn,
-        default=default)
+    pass
 
 
 def number_exons_in_associated_transcript(effect):
@@ -181,10 +168,7 @@ def number_exons_in_associated_transcript(effect):
     Number of exons on transcript associated with effect,
     if there is one (otherwise return 0).
     """
-    return apply_to_transcript_if_exists(
-        effect=effect,
-        fn=lambda t: len(t.exons),
-        default=0)
+    pass
 
 
 def cds_length_of_associated_transcript(effect):
@@ -192,10 +176,7 @@ def cds_length_of_associated_transcript(effect):
     Length of coding sequence of transcript associated with effect,
     if there is one (otherwise return 0).
     """
-    return apply_to_transcript_if_exists(
-        effect=effect,
-        fn=lambda t: len(t.coding_sequence) if (t.complete and t.coding_sequence) else 0,
-        default=0)
+    pass
 
 
 def length_of_associated_transcript(effect):
@@ -203,10 +184,7 @@ def length_of_associated_transcript(effect):
     Length of spliced mRNA sequence of transcript associated with effect,
     if there is one (otherwise return 0).
     """
-    return apply_to_transcript_if_exists(
-        effect=effect,
-        fn=lambda t: len(t.sequence) if t.sequence is not None else 0,
-        default=0)
+    pass
 
 
 def name_of_associated_transcript(effect):
@@ -214,10 +192,7 @@ def name_of_associated_transcript(effect):
     Name of transcript associated with effect,
     if there is one (otherwise return "").
     """
-    return apply_to_transcript_if_exists(
-        effect=effect,
-        fn=lambda t: None if t.name is None else "",
-        default="")
+    pass
 
 
 def gene_id_of_associated_transcript(effect):
@@ -225,10 +200,7 @@ def gene_id_of_associated_transcript(effect):
     Ensembl gene ID of transcript associated with effect, returns
     None if effect does not have transcript.
     """
-    return apply_to_transcript_if_exists(
-        effect=effect,
-        fn=lambda t: t.gene_id,
-        default=None)
+    pass
 
 
 def effect_has_complete_transcript(effect):
@@ -239,10 +211,7 @@ def effect_has_complete_transcript(effect):
 
     Returns True if effect has transcript and that transcript has complete CDS
     """
-    return apply_to_transcript_if_exists(
-        effect=effect,
-        fn=lambda t: t.complete,
-        default=False)
+    pass
 
 
 def effect_associated_with_protein_coding_gene(effect):
@@ -254,10 +223,7 @@ def effect_associated_with_protein_coding_gene(effect):
     Returns True if effect is associated with a gene and that gene
     has a protein_coding biotype.
     """
-    return apply_to_gene_if_exists(
-        effect=effect,
-        fn=lambda g: g.biotype == "protein_coding",
-        default=False)
+    pass
 
 
 def effect_associated_with_protein_coding_transcript(effect):
@@ -269,10 +235,7 @@ def effect_associated_with_protein_coding_transcript(effect):
     Returns True if effect is associated with a transcript and that transcript
     has a protein_coding biotype.
     """
-    return apply_to_transcript_if_exists(
-        effect=effect,
-        fn=lambda t: t.biotype == "protein_coding",
-        default=False)
+    pass
 
 
 def transcript_name_ends_with_01(effect):
@@ -287,7 +250,7 @@ def transcript_name_ends_with_01(effect):
 
     Returns bool
     """
-    return name_of_associated_transcript(effect).endswith("01")
+    pass
 
 
 def parse_transcript_number(effect):
@@ -303,15 +266,7 @@ def parse_transcript_number(effect):
 
     Returns int
     """
-    name = name_of_associated_transcript(effect)
-    if "-" not in name:
-        return 0
-    parts = name.split("-")
-    last_part = parts[-1]
-    if last_part.isdigit():
-        return int(last_part)
-    else:
-        return 0
+    pass
 
 
 def multi_gene_effect_sort_key(effect):
@@ -343,18 +298,7 @@ def multi_gene_effect_sort_key(effect):
         9) Lastly, if we end up with two transcripts like "TP53-202" and
            "TP53-203", prefer the one with the lowest number in the name.
     """
-
-    return tuple([
-        effect_priority(effect),
-        effect_associated_with_protein_coding_gene(effect),
-        effect_associated_with_protein_coding_transcript(effect),
-        effect_has_complete_transcript(effect),
-        cds_length_of_associated_transcript(effect),
-        length_of_associated_transcript(effect),
-        number_exons_in_associated_transcript(effect),
-        transcript_name_ends_with_01(effect),
-        -parse_transcript_number(effect)
-    ])
+    pass
 
 
 def select_between_exonic_splice_site_and_alternate_effect(effect):
@@ -370,16 +314,7 @@ def select_between_exonic_splice_site_and_alternate_effect(effect):
     through unchanged (so every plausible outcome stays visible) and
     sorts by its ``priority_class``.
     """
-    if effect.__class__ is not ExonicSpliceSite:
-        return effect
-    if effect.alternate_effect is None:
-        return effect
-    splice_priority = effect_priority(effect)
-    alternate_priority = effect_priority(effect.alternate_effect)
-    if splice_priority > alternate_priority:
-        return effect
-    else:
-        return effect.alternate_effect
+    pass
 
 
 def keep_max_priority_effects(effects):
@@ -393,9 +328,7 @@ def keep_max_priority_effects(effects):
 
     Returns list of same length or shorter
     """
-    priority_values = tuple(map(effect_priority, effects))
-    max_priority = max(priority_values)
-    return [e for (e, p) in zip(effects, priority_values) if p == max_priority]
+    pass
 
 
 def keep_effects_on_protein_coding_transcripts(effects):
@@ -409,9 +342,7 @@ def keep_effects_on_protein_coding_transcripts(effects):
 
     Returns list of same length or shorter
     """
-    return [
-        e for e in effects if effect_associated_with_protein_coding_transcript(e)
-    ]
+    pass
 
 
 def keep_effects_on_protein_coding_genes(effects):
@@ -425,7 +356,7 @@ def keep_effects_on_protein_coding_genes(effects):
 
     Returns list of same length or shorter
     """
-    return [e for e in effects if effect_associated_with_protein_coding_gene(e)]
+    pass
 
 
 def keep_effects_on_complete_transcripts(effects):
@@ -439,7 +370,7 @@ def keep_effects_on_complete_transcripts(effects):
 
     Returns list of same length or shorter
     """
-    return [e for e in effects if effect_has_complete_transcript(e)]
+    pass
 
 
 def filter_pipeline(effects, filters):
@@ -457,14 +388,7 @@ def filter_pipeline(effects, filters):
 
     Returns list of effects
     """
-    for filter_fn in filters:
-        if len(effects) == 1:
-            return effects
-        filtered_effects = filter_fn(effects)
-        if len(filtered_effects) == 0:
-            return effects
-        effects = filtered_effects
-    return effects
+    pass
 
 
 def tie_breaking_sort_key_for_single_gene_effects(effect):
@@ -480,12 +404,7 @@ def tie_breaking_sort_key_for_single_gene_effects(effect):
 
     Returns tuple.
     """
-
-    return tuple([
-        number_exons_in_associated_transcript(effect),
-        transcript_name_ends_with_01(effect),
-        -parse_transcript_number(effect),
-    ])
+    pass
 
 
 def top_priority_effect_for_single_gene(effects):
@@ -503,79 +422,7 @@ def top_priority_effect_for_single_gene(effects):
 
     Returns single effect object
     """
-
-    # first filter effects to keep those on
-    # 1) maximum priority effects
-    # 2) protein coding genes
-    # 3) protein coding transcripts
-    # 4) complete transcripts
-    #
-    # If any of these filters drop all the effects then we move on to the next
-    # filtering step.
-    effects = filter_pipeline(
-        effects=effects,
-        filters=[
-            keep_max_priority_effects,
-            keep_effects_on_protein_coding_genes,
-            keep_effects_on_protein_coding_transcripts,
-            keep_effects_on_complete_transcripts,
-        ],
-    )
-
-    if len(effects) == 1:
-        return effects[0]
-
-    # compare CDS length and transcript lengths of remaining effects
-    # if one effect has the maximum of both categories then return it
-    cds_lengths = [cds_length_of_associated_transcript(e) for e in effects]
-    max_cds_length = max(cds_lengths)
-
-    # get set of indices of all effects with maximum CDS length
-    max_cds_length_indices = {
-        i
-        for (i, l) in enumerate(cds_lengths)
-        if l == max_cds_length
-    }
-
-    seq_lengths = [length_of_associated_transcript(e) for e in effects]
-    max_seq_length = max(seq_lengths)
-
-    # get set of indices for all effects whose associated transcript
-    # has maximum sequence length
-    max_seq_length_indices = {
-        i
-        for (i, l) in enumerate(seq_lengths)
-        if l == max_seq_length
-    }
-
-    # which effects have transcripts with both the longest CDS and
-    # longest full transcript sequence?
-    intersection_of_indices = \
-        max_cds_length_indices.intersection(max_seq_length_indices)
-
-    n_candidates = len(intersection_of_indices)
-    if n_candidates == 1:
-        best_index = intersection_of_indices.pop()
-        return effects[best_index]
-
-    elif n_candidates == 0:
-        # if set of max CDS effects and max sequence length effects is disjoint
-        # then let's try to do the tie-breaking sort over their union
-        union_of_indices = max_cds_length_indices.union(max_seq_length_indices)
-        candidate_effects = [effects[i] for i in union_of_indices]
-
-    else:
-        # if multiple effects have transcripts with the max CDS length and
-        # the max full sequence length then run the tie-breaking sort
-        # over all these candidates
-        candidate_effects = [effects[i] for i in intersection_of_indices]
-
-    # break ties by number of exons, whether name of transcript ends if "01",
-    # and all else being equal, prefer transcript names that end with lower
-    # numbers
-    return max(
-        candidate_effects,
-        key=tie_breaking_sort_key_for_single_gene_effects)
+    pass
 
 
 def top_priority_effect(effects):
@@ -588,30 +435,5 @@ def top_priority_effect(effects):
     effects, use a variety of filtering and sorting heuristics to pick
     the canonical transcript.
     """
-    if len(effects) == 0:
-        raise ValueError("List of effects cannot be empty")
-
-    effects = map(
-        select_between_exonic_splice_site_and_alternate_effect,
-        effects)
-
-    effects_grouped_by_gene = apply_groupby(
-        effects, fn=gene_id_of_associated_transcript, skip_none=False)
-
-    if None in effects_grouped_by_gene:
-        effects_without_genes = effects_grouped_by_gene.pop(None)
-    else:
-        effects_without_genes = []
-
-    # if we had any effects associated with genes then choose one of those
-    if len(effects_grouped_by_gene) > 0:
-        effects_with_genes = [
-            top_priority_effect_for_single_gene(gene_effects)
-            for gene_effects in effects_grouped_by_gene.values()
-        ]
-        return max(effects_with_genes, key=multi_gene_effect_sort_key)
-    else:
-        # if all effects were without genes then choose the best among those
-        assert len(effects_without_genes) > 0
-        return max(effects_without_genes, key=multi_gene_effect_sort_key)
+    pass
 

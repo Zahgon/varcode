@@ -61,19 +61,16 @@ def reverse_complement(sequence):
     ``Bio.Seq.reverse_complement`` so varcode doesn't pull in
     biopython just for this one-line helper.
     """
-    return sequence.translate(_COMPLEMENT_TABLE)[::-1]
+    pass
 
 
 def is_purine(nucleotide, allow_extended_nucleotides=False):
     """Is the nucleotide a purine"""
-    if not allow_extended_nucleotides and nucleotide not in STANDARD_NUCLEOTIDES:
-        raise ValueError(
-            "{} is a non-standard nucleotide, neither purine or pyrimidine".format(nucleotide))
-    return nucleotide in PURINE_NUCLEOTIDES
+    pass
 
 
 def all_standard_nucleotides(nucleotides):
-    return all(base in STANDARD_NUCLEOTIDES for base in nucleotides)
+    pass
 
 
 def normalize_nucleotide_string(
@@ -101,23 +98,4 @@ def normalize_nucleotide_string(
     treat_nan_as_empty : bool
         Some MAF files represent deletions/insertions with NaN ref/alt values
     """
-    if nucleotides in empty_chars:
-        return ""
-    elif treat_nan_as_empty and isinstance(nucleotides, float) and np.isnan(nucleotides):
-        return ""
-
-    require_string(nucleotides, name="nucleotide string")
-
-    nucleotides = nucleotides.upper()
-
-    if allow_extended_nucleotides:
-        valid_nucleotides = EXTENDED_NUCLEOTIDES
-    else:
-        valid_nucleotides = STANDARD_NUCLEOTIDES
-
-    if not set(nucleotides) <= valid_nucleotides:
-        raise ValueError(
-            "Invalid character(s) in nucleotide string: %s" % (
-                ",".join(set(nucleotides) - valid_nucleotides),))
-
-    return nucleotides
+    pass

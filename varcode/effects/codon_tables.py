@@ -95,9 +95,7 @@ _MITOCHONDRIAL_CONTIG_NAMES = frozenset({
 
 def is_mitochondrial_contig(contig):
     """True if the given contig name refers to a mitochondrial sequence."""
-    if contig is None:
-        return False
-    return str(contig).lower() in _MITOCHONDRIAL_CONTIG_NAMES
+    pass
 
 
 def codon_table_for_transcript(transcript):
@@ -106,12 +104,7 @@ def codon_table_for_transcript(transcript):
     Vertebrate mitochondrial genes use NCBI translation table 2;
     every other transcript uses the standard table.
     """
-    if transcript is None:
-        return STANDARD
-    contig = getattr(transcript, "contig", None)
-    if is_mitochondrial_contig(contig):
-        return VERTEBRATE_MITOCHONDRIAL
-    return STANDARD
+    pass
 
 
 def translate_sequence(
@@ -131,24 +124,4 @@ def translate_sequence(
         return the protein up to (but not including) the stop. If False,
         include ``'*'`` characters for in-sequence stops.
     """
-    seq = str(nucleotide_sequence).upper()
-    if len(seq) % 3 != 0:
-        raise ValueError(
-            "Expected nucleotide sequence length to be a multiple of 3, "
-            "got %d (sequence=%r...)" % (len(seq), seq[:30]))
-    forward = codon_table.forward_table
-    stops = codon_table.stop_codons
-    result = []
-    for i in range(0, len(seq), 3):
-        codon = seq[i:i + 3]
-        if codon in stops:
-            if to_stop:
-                break
-            result.append("*")
-            continue
-        aa = forward.get(codon)
-        if aa is None:
-            raise ValueError(
-                "Unknown codon %r at position %d of sequence" % (codon, i))
-        result.append(aa)
-    return "".join(result)
+    pass

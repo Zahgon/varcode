@@ -13,7 +13,7 @@
 """Unified ``Outcome`` type for multi-outcome effects (#299).
 
 An ``Outcome`` is "one possible consequence of a variant" with
-provenance attached. A single variant can have multiple outcomes —
+provenance attached. A single variant can have multiple outcomes â€”
 splice disruption vs normal splicing (SNV at exon boundary), fusion
 vs exon loss vs readthrough (translocation), missense vs UTR (variant
 that spans a stop codon). Each outcome carries:
@@ -27,8 +27,8 @@ This shape is deliberately minimal. It's the interchange format
 between:
 
 * varcode's built-in classifiers (nominate candidates)
-* external splice predictors (SpliceAI, Pangolin — score candidates)
-* RNA-seq evidence callers (Isovar-style — upgrade / downgrade
+* external splice predictors (SpliceAI, Pangolin â€” score candidates)
+* RNA-seq evidence callers (Isovar-style â€” upgrade / downgrade
   candidates with read support)
 * long-read / assembly-based tools (resolve breakpoint ambiguity)
 
@@ -40,11 +40,11 @@ Harmonization across effect kinds
 
 Today varcode has three overlapping multi-outcome shapes:
 
-* :class:`~varcode.effects.effect_classes.ExonicSpliceSite` —
+* :class:`~varcode.effects.effect_classes.ExonicSpliceSite` â€”
   ``alternate_effect`` is a single fallback.
-* :mod:`varcode.splice_outcomes` — ``SpliceOutcomeSet`` is a richer
+* :mod:`varcode.splice_outcomes` â€” ``SpliceOutcomeSet`` is a richer
   list of splice-aware candidates.
-* :class:`~varcode.effects.effect_classes.MultiOutcomeEffect` —
+* :class:`~varcode.effects.effect_classes.MultiOutcomeEffect` â€”
   marker base class with a ``candidates`` tuple.
 
 All three converge on a single surface via the
@@ -67,7 +67,7 @@ class Outcome(DataclassSerializable):
     ----------
     effect : MutationEffect
         The effect this outcome represents. Guaranteed to be a
-        :class:`~varcode.effects.MutationEffect` instance — producers
+        :class:`~varcode.effects.MutationEffect` instance â€” producers
         that can't compute a full coding effect use placeholder
         subclasses (e.g.
         :class:`~varcode.effects.effect_classes.PredictedIntronRetention`)
@@ -76,7 +76,7 @@ class Outcome(DataclassSerializable):
         across SV, splice, and point-variant outcomes (#339).
     probability : float or None
         Estimated likelihood this outcome actually happens, in
-        ``[0, 1]``. ``None`` means "not scored" — the outcome is in
+        ``[0, 1]``. ``None`` means "not scored" â€” the outcome is in
         the candidate set but no tool has assigned a probability.
         Callers that treat ``None`` as "unknown" rather than "zero"
         will be robust to new outcomes added over time.
@@ -104,7 +104,7 @@ class Outcome(DataclassSerializable):
         to route the dict to ``evidence``.
     """
 
-    effect: Any  # MutationEffect — typed loosely to avoid import cycle
+    effect: Any  # MutationEffect â€” typed loosely to avoid import cycle
     probability: Optional[float] = None
     source: str = "varcode"
     evidence: Mapping[str, Any] = field(default_factory=dict)
@@ -123,7 +123,7 @@ class Outcome(DataclassSerializable):
         ``short_description``. Lets callers build tables of outcomes
         without unpacking ``outcome.effect.short_description``
         everywhere."""
-        return self.effect.short_description
+        pass
 
 
 def outcomes_from_candidates(
@@ -134,7 +134,7 @@ def outcomes_from_candidates(
 
     Used by the default ``MultiOutcomeEffect.outcomes`` implementation
     to lift the existing ``candidates`` tuple into the new type without
-    churning every subclass. No probabilities are assigned — callers
+    churning every subclass. No probabilities are assigned â€” callers
     that want scored outcomes construct :class:`Outcome` directly.
     """
-    return tuple(Outcome(effect=c, source=source) for c in candidates)
+    pass

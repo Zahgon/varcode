@@ -101,56 +101,8 @@ def make_variants_parser(**kwargs):
 
 
 def download_and_install_reference_data(variant_collections):
-    unique_genomes = {
-        variant.ensembl
-        for variant_collection in variant_collections
-        for variant in variant_collection
-    }
-    for genome in unique_genomes:
-        if not genome.required_local_files_exist():
-            genome.download()
-            genome.index()
+    pass
 
 
 def variant_collection_from_args(args, required=True):
-    variant_collections = []
-
-    for vcf_path in args.vcf:
-        variant_collections.append(
-            load_vcf(vcf_path, genome=args.genome))
-
-    for maf_path in args.maf:
-        variant_collections.append(load_maf(maf_path))
-
-    if args.variant:
-        if not args.genome:
-            raise ValueError(
-                "--genome must be specified when using --variant")
-
-        variants = [
-            Variant(
-                chromosome,
-                start=position,
-                ref=ref,
-                alt=alt,
-                genome=args.genome)
-            for (chromosome, position, ref, alt)
-            in args.variant
-        ]
-        variant_collection = VariantCollection(variants)
-        variant_collections.append(variant_collection)
-
-    for json_path in args.json_variants:
-        with open(json_path, 'r') as f:
-            variant_collections.append(
-                VariantCollection.from_json(f.read()))
-
-    if required and len(variant_collections) == 0:
-        raise ValueError(
-            "No variants loaded (use --maf, --vcf, --variant, or --json-variants options)")
-
-    if args.download_reference_genome_data:
-        download_and_install_reference_data(variant_collections)
-
-    # pylint: disable=no-value-for-parameter
-    return VariantCollection.union(*variant_collections)
+    pass
